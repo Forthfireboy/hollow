@@ -16,7 +16,7 @@ export function createPlayer(spawn) {
     hp: 100,
     maxHp: 100,
     invulnTimer: 0,
-    slashIframeTimer: 0,
+    iframeDelay: 0,
     onGround: false,
     wasAirborne: true,
     isAttacking: false,
@@ -37,9 +37,8 @@ export function attackPlayer(player) {
   player.isAttacking = true;
   player.attackTimer = 10;
   player.attackCooldown = 18;
-  // I-frame 0.5 giây khi chém
-  player.slashIframeTimer = Math.max(player.slashIframeTimer, 0.5);
-  player.invulnTimer = Math.max(player.invulnTimer, 36);
+  // I-frame ở 10 frame cuối của đòn đánh (frame 9–18)
+  player.iframeDelay = 9;
 }
 
 export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2, duration = 0.25) {
@@ -52,7 +51,7 @@ export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2, d
 }
 
 export function damagePlayer(player, amount, knockDir = 0) {
-  if (player.slashIframeTimer > 0 || player.invulnTimer > 0 || player.hp <= 0) return;
+  if (player.invulnTimer > 0 || player.hp <= 0) return;
   player.hp = Math.max(0, player.hp - amount);
   player.invulnTimer = 40;
   applyPlayerKnockback(player, knockDir, 7.5, -4.2, 0.25);
@@ -105,10 +104,10 @@ export function updatePlayer(player, moveX, room, onLand, dt = 1 / 60) {
     }
   }
 
-  if (player.slashIframeTimer > 0) {
-    player.slashIframeTimer = Math.max(0, player.slashIframeTimer - dt);
-  }
   if (player.invulnTimer > 0) player.invulnTimer--;
+  if (player.iframeDelay > 0 && --player.iframeDelay === 0) {
+    player.invulnTimer = Math.max(player.invulnTimer, 10);
+  }
   if (player.attackTimer > 0) {
     player.attackTimer--;
     if (player.attackTimer <= 0) player.isAttacking = false;

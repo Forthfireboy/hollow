@@ -21,6 +21,7 @@ export function createIntruder(room, options = {}) {
     alertTimer: 0,
     hp: 60,
     maxHp: 60,
+    hitColor: '#ff6b6b', // tia lửa riêng của loại địch này
     state: 'IDLE'
   };
 }

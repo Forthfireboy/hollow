@@ -44,8 +44,8 @@ export function attackPlayer(player) {
 
 export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2, duration = 0.25) {
   const d = dir || -player.facing || 1;
-  player.knockVx = d * forceX * 3;
-  player.knockVy = forceY * 3;
+  player.knockVx = d * forceX * 2;
+  player.knockVy = forceY * 1.5;
   player.knockTimer = duration * 3;
   player.onGround = false;
   player.wasAirborne = true;

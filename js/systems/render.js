@@ -1,8 +1,42 @@
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/display.js';
 
-export function renderScene(ctx, room, player, activeNote) {
+function drawPlayerHpBar(ctx, player) {
+  const x = 16;
+  const y = 14;
+  const w = 188;
+  const h = 16;
+  const ratio = Math.max(0, Math.min(1, player.hp / player.maxHp));
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(12, 14, 20, 0.85)';
+  ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+
+  ctx.fillStyle = '#2d3340';
+  ctx.fillRect(x, y, w, h);
+
+  ctx.fillStyle = ratio > 0.35 ? '#e05252' : '#ff8f3f';
+  ctx.fillRect(x, y, w * ratio, h);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = '#f4f7fb';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`HP ${Math.ceil(player.hp)} / ${player.maxHp}`, x + 8, y + h / 2 + 0.5);
+  ctx.restore();
+}
+
+export function renderScene(ctx, room, player, activeNote, intruder, story) {
   ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
+  ctx.save();
+  if (story?.state.shakeTimer > 0) {
+    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+  }
+
+  // Tường & nền phòng
   ctx.fillStyle = '#2d3340';
   ctx.fillRect(
     room.x - room.wallThickness,
@@ -10,10 +44,42 @@ export function renderScene(ctx, room, player, activeNote) {
     room.width + room.wallThickness * 2,
     room.height + room.wallThickness * 2
   );
-
   ctx.fillStyle = '#181b22';
   ctx.fillRect(room.x, room.y, room.width, room.height);
 
+  // Lỗ trên trần
+  if (room.hole) {
+    ctx.fillStyle = '#090b0f';
+    ctx.fillRect(room.hole.x, room.y - room.wallThickness, room.hole.width, room.wallThickness + 4);
+  }
+
+  // Cửa trái
+  if (room.leftDoor) {
+    const d = room.leftDoor;
+    if (!d.broken) {
+      ctx.fillStyle = '#7a4e2d';
+      ctx.fillRect(d.x, d.y, d.width, d.height);
+    } else {
+      ctx.strokeStyle = '#5a3b24';
+      ctx.setLineDash([5, 5]);
+      ctx.strokeRect(d.x, d.y, d.width, d.height);
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Vùng hover hướng dẫn
+  if (room.hintZone) {
+    const hz = room.hintZone;
+    ctx.strokeStyle = story?.state.hoveredHint ? 'rgba(242, 201, 76, 0.85)' : 'rgba(255, 255, 255, 0.16)';
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(hz.x, hz.y, hz.width, hz.height);
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(244, 238, 215, 0.55)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('HOVER / GUIDE', hz.x + 22, hz.y + 26);
+  }
+
+  // Tờ note
   for (const n of room.notes) {
     ctx.fillStyle = '#f2c94c';
     ctx.fillRect(n.x, n.y, n.width, n.height);
@@ -23,18 +89,36 @@ export function renderScene(ctx, room, player, activeNote) {
     ctx.fillRect(n.x + 4, n.y + 18, 14, 2);
 
     if (activeNote && activeNote.id === n.id) {
-      ctx.strokeStyle = 'rgba(242, 201, 76, 0.8)';
+      ctx.strokeStyle = 'rgba(242, 201, 76, 0.85)';
       ctx.lineWidth = 2;
       ctx.strokeRect(n.x - 4, n.y - 4, n.width + 8, n.height + 8);
     }
   }
 
-  ctx.fillStyle = '#e0e6ed';
-  ctx.fillRect(player.x, player.y, player.width, player.height);
-  ctx.fillStyle = '#181b22';
-  const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
-  ctx.fillRect(eyeX, player.y + 10, 8, 8);
+  // Kẻ thù xông vào
+  if (intruder && intruder.active && intruder.hp > 0) {
+    ctx.fillStyle = '#d94848';
+    ctx.fillRect(intruder.x, intruder.y, intruder.width, intruder.height);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(intruder.x + (intruder.x < player.x ? 24 : 6), intruder.y + 11, 7, 7);
 
+    ctx.fillStyle = '#333';
+    ctx.fillRect(intruder.x, intruder.y - 10, intruder.width, 5);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fillRect(intruder.x, intruder.y - 10, intruder.width * (intruder.hp / intruder.maxHp), 5);
+  }
+
+  // Nhân vật (nháy nhẹ khi bất tử tạm thời)
+  const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0;
+  if (!blink) {
+    ctx.fillStyle = '#e0e6ed';
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+    ctx.fillStyle = '#181b22';
+    const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
+    ctx.fillRect(eyeX, player.y + 10, 8, 8);
+  }
+
+  // Vết chém
   if (player.isAttacking) {
     ctx.save();
     ctx.strokeStyle = '#ffffff';
@@ -48,4 +132,27 @@ export function renderScene(ctx, room, player, activeNote) {
     ctx.stroke();
     ctx.restore();
   }
+
+  // Particles
+  if (story) {
+    for (const pt of story.state.particles) {
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    }
+
+    if (story.state.bannerTimer > 0) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillRect(LOGICAL_WIDTH / 2 - 210, 54, 420, 30);
+      ctx.fillStyle = '#ff8787';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(story.state.bannerText, LOGICAL_WIDTH / 2, 74);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  ctx.restore();
+
+  // Thanh máu cố định góc trên trái (không bị rung theo camera)
+  drawPlayerHpBar(ctx, player);
 }

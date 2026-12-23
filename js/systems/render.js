@@ -95,28 +95,30 @@ export function renderScene(ctx, room, player, activeNote, intruder, story) {
     }
   }
 
-  // Kẻ thù xông vào
+  // Kẻ thù xông vào (đã ẩn thanh máu)
   if (intruder && intruder.active && intruder.hp > 0) {
     ctx.fillStyle = '#d94848';
     ctx.fillRect(intruder.x, intruder.y, intruder.width, intruder.height);
     ctx.fillStyle = '#fff';
     ctx.fillRect(intruder.x + (intruder.x < player.x ? 24 : 6), intruder.y + 11, 7, 7);
 
-    ctx.fillStyle = '#333';
-    ctx.fillRect(intruder.x, intruder.y - 10, intruder.width, 5);
-    ctx.fillStyle = '#ff6b6b';
-    ctx.fillRect(intruder.x, intruder.y - 10, intruder.width * (intruder.hp / intruder.maxHp), 5);
+    // Hiện dấu chấm than khi phát hiện nhân vật
+    if (intruder.alertTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = '#ffd43b';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', intruder.x + intruder.width / 2, intruder.y - 16);
+      ctx.restore();
+    }
   }
 
-  // Nhân vật (nháy nhẹ khi bất tử tạm thời)
-  const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0;
-  if (!blink) {
-    ctx.fillStyle = '#e0e6ed';
-    ctx.fillRect(player.x, player.y, player.width, player.height);
-    ctx.fillStyle = '#181b22';
-    const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
-    ctx.fillRect(eyeX, player.y + 10, 8, 8);
-  }
+  // Nhân vật (đã xóa hiệu ứng nhấp nháy khi i-frame)
+  ctx.fillStyle = '#e0e6ed';
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+  ctx.fillStyle = '#181b22';
+  const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
+  ctx.fillRect(eyeX, player.y + 10, 8, 8);
 
   // Vết chém
   if (player.isAttacking) {

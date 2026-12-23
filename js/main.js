@@ -64,7 +64,8 @@ function performAttack() {
       hitX - (intruder.x + intruder.width / 2),
       (player.y + player.height / 2) - (intruder.y + intruder.height / 2)
     );
-    if (dist < 58) {
+    if (dist < 58 && intruder.hurtTimer <= 0) {
+      intruder.hurtTimer = 1.0;
       intruder.hp = Math.max(0, intruder.hp - 20);
       applyIntruderKnockback(intruder, player.facing, 8.5, -4.0, 0.25);
       const hx = intruder.x + intruder.width / 2;

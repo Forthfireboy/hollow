@@ -303,3 +303,14 @@ canvas {
   font-weight: bold;
   cursor: pointer;
 }
+
+/* Nút tương tác: chỉ có chữ, nằm cạnh vật thể */
+#interact-btn {
+  background: none;
+  box-shadow: none;
+  padding: 4px 6px;
+  color: #fff;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  text-shadow: 0 0 4px #000, 0 1px 3px #000;
+}

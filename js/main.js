@@ -7,6 +7,7 @@ import { createPlayer, jumpPlayer, attackPlayer, damagePlayer, updatePlayer } fr
 import { createNoteUI } from './systems/noteUI.js';
 import { createStoryIntro } from './systems/storyIntro.js';
 import { createLevelCutscene } from './systems/levelCutscene.js';
+import { createDeathScreen } from './systems/death.js';
 import { renderScene } from './systems/render.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -18,6 +19,27 @@ let intruder = createIntruder(room);
 let paused = false;
 let orbs = [];
 const cutscene = createLevelCutscene();
+let area = 'house';
+let fade = null; // { t, to } chuyển cảnh mờ dần
+let runFrame = 0;
+const death = createDeathScreen(respawn);
+
+function clearRun() {
+  area = 'house';
+  fade = null;
+  death.reset();
+}
+
+// Hồi sinh ở điểm rơi ban đầu, giữ level và soul
+function respawn() {
+  const { level, soul, soulToNext } = player;
+  player = Object.assign(createPlayer(room.spawn), { level, soul, soulToNext });
+  intruder = createIntruder(room);
+  orbs = [];
+  clearRun();
+  story.reset(room);
+  input.clear();
+}
 
 const display = setupDisplay(
   canvas,
@@ -45,6 +67,7 @@ function setPaused(next) {
 }
 
 function resetTest() {
+  clearRun();
   player = createPlayer(room.spawn);
   intruder = createIntruder(room);
   orbs = [];
@@ -67,10 +90,7 @@ function isNearDoor() {
 
 function interactDoor() {
   if (paused || noteUI.isOpen || cutscene.playing || player.hp <= 0 || !isNearDoor()) return;
-  // Đọc note xong thì cửa đã bung ra, nên cửa còn nguyên nghĩa là vẫn bị khóa
-  story.showMessage(room.leftDoor.broken
-    ? 'Cửa đã mở. (Khu vực tiếp theo chưa được xây dựng)'
-    : 'The door is locked from outside');
+  if (area === 'house' && !room.leftDoor.broken) story.showMessage('The door is locked from outside');
 }
 
 interactBtn.addEventListener('click', () => { if (!noteUI.activeNote) interactDoor(); });
@@ -79,7 +99,7 @@ function performAttack() {
   if (paused || noteUI.isOpen || cutscene.playing || player.hp <= 0) return;
   const wasCd = player.attackCooldown;
   attackPlayer(player);
-  if (wasCd > 0) return;
+  if (wasCd > 0 || area !== 'house' || fade) return;
 
   // Chém trúng cửa: quay mặt sang trái và đứng sát cửa
   if (player.facing === -1 && isNearDoor()) story.hitDoor(room, intruder);
@@ -132,6 +152,45 @@ canvas.addEventListener('mousedown', (e) => {
   performAttack();
 });
 
+// Chỉ hiện chữ, đặt ngay trên vật thể (toạ độ theo % khung 800x450)
+function placeInteractButton() {
+  const note = area === 'house' ? noteUI.activeNote : null;
+  const atDoor = area === 'house' && !note && !room.leftDoor.broken && isNearDoor();
+  interactBtn.style.display = note || atDoor ? 'block' : 'none';
+  if (!note && !atDoor) return;
+  const x = note ? note.x + note.width / 2 : room.leftDoor.x + 56;
+  const y = note ? note.y - 6 : room.leftDoor.y - 4;
+  interactBtn.textContent = note ? 'ĐỌC NOTE [E]' : 'MỞ CỬA [E]';
+  interactBtn.style.left = `${(x / LOGICAL_WIDTH) * 100}%`;
+  interactBtn.style.top = `${(y / LOGICAL_HEIGHT) * 100}%`;
+}
+
+// Đi vào ô cửa trống để ra ngoài, đi vào cửa bên phải để quay lại
+function checkDoorway() {
+  const move = input.getMoveX();
+  const out = area === 'house' && room.leftDoor.broken && move < 0 &&
+    player.x <= room.x + 1 && player.y + player.height > room.leftDoor.y;
+  const back = area === 'outside' && move > 0 && player.x + player.width >= room.x + room.width - 1;
+  if (out || back) {
+    fade = { t: 0, to: out ? 'outside' : 'house' };
+    input.clear();
+    interactBtn.style.display = 'none';
+  }
+}
+
+function updateFade(dt) {
+  fade.t += dt;
+  if (fade.t >= 0.4 && area !== fade.to) {
+    area = fade.to;
+    player.x = area === 'outside' ? room.x + room.width - 80 : room.x + 24;
+    player.facing = area === 'outside' ? -1 : 1;
+    story.state.particles = [];
+    story.state.bannerTimer = 0;
+    document.getElementById('hover-hint')?.classList.remove('show');
+  }
+  if (fade.t >= 0.8) fade = null;
+}
+
 let lastTime = performance.now();
 
 function gameLoop(now = performance.now()) {
@@ -139,7 +198,11 @@ function gameLoop(now = performance.now()) {
   lastTime = now;
 
   try {
-    if (!paused && cutscene.playing) {
+    if (!paused && death.active) {
+      death.update(dt, room.y + room.height);
+    } else if (!paused && fade) {
+      updateFade(dt);
+    } else if (!paused && cutscene.playing) {
       cutscene.update(dt); // game đứng yên trong lúc cutscene
     } else if (!paused && !noteUI.isOpen) {
       updatePlayer(player, input.getMoveX(), room, (lx, ly) => {
@@ -147,18 +210,25 @@ function gameLoop(now = performance.now()) {
       }, dt);
       noteUI.updateProximity(player, room.notes);
       // Nút tương tác dùng chung cho note và cửa
-      interactBtn.textContent = noteUI.activeNote ? 'ĐỌC NOTE [E]' : 'MỞ CỬA [E]';
-      if (!noteUI.activeNote && isNearDoor()) interactBtn.style.display = 'block';
-      updateIntruder(intruder, player, room, dt);
-      story.update(player, room);
-      updateSoulOrbs(orbs, player, room);
+      placeInteractButton();
+      const inside = area === 'house';
+      // Bụi khi chạy
+      if (player.onGround && input.getMoveX() !== 0 && ++runFrame % 6 === 0) {
+        story.spawnDust(player.x + player.width / 2, player.y + player.height, player.facing);
+      }
+      if (inside) {
+        updateIntruder(intruder, player, room, dt);
+        updateSoulOrbs(orbs, player, room);
+      }
+      story.update(player, room, intruder, inside);
+      checkDoorway();
       if (player.level >= 2 && !cutscene.done) {
         cutscene.start();
         document.getElementById('hover-hint')?.classList.remove('show');
         input.clear();
       }
 
-      if (intruder.active && intruder.hp > 0 && player.hp > 0) {
+      if (area === 'house' && intruder.active && intruder.hp > 0 && player.hp > 0) {
         const px = player.x + player.width / 2;
         const ix = intruder.x + intruder.width / 2;
         const touch = Math.abs(px - ix) < 38 && Math.abs(player.y - intruder.y) < 36;
@@ -170,8 +240,19 @@ function gameLoop(now = performance.now()) {
           }
         }
       }
+      if (player.hp <= 0) {
+        death.start(player.x + player.width / 2, player.y + player.height / 2);
+        input.clear();
+        interactBtn.style.display = 'none';
+        document.getElementById('hover-hint')?.classList.remove('show');
+      }
     }
-    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs, cutscene);
+    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs, cutscene, area);
+    if (fade) {
+      ctx.fillStyle = `rgba(0,0,0,${1 - Math.abs(fade.t - 0.4) / 0.4})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
+    death.draw(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   } catch (err) {
     console.error('GameLoop error:', err);
   }

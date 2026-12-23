@@ -1,4 +1,5 @@
 import { applyCutsceneCamera, drawCutsceneSpotlight, drawSkillSquare } from './levelCutscene.js';
+import { drawOutside } from './outside.js';
 import { drawRoomDecor, drawLighting } from './roomDecor.js';
 import { drawSlash } from './slash.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/display.js';
@@ -46,6 +47,7 @@ function drawPlayerHpBar(ctx, player) {
 }
 
 function drawPlayer(ctx, player) {
+  if (player.hp <= 0) return;
   // Nhân vật (nhấp nháy khi vừa trúng đòn)
   ctx.save();
   if (Math.floor(player.hurtTimer / 6) % 2 === 1) ctx.globalAlpha = 0.25;
@@ -57,7 +59,7 @@ function drawPlayer(ctx, player) {
   ctx.restore();
 }
 
-export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = [], cutscene) {
+export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = [], cutscene, area = 'house') {
   ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   ctx.save();
@@ -66,6 +68,21 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
   }
 
   if (cutscene) applyCutsceneCamera(ctx, cutscene, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  if (area === 'outside') {
+    drawOutside(ctx, room, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    drawPlayer(ctx, player);
+    drawSlash(ctx, player);
+    for (const p of story.state.particles) {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    ctx.restore();
+    drawPlayerHpBar(ctx, player);
+    drawSoulBar(ctx, player);
+    if (cutscene) drawSkillSquare(ctx, cutscene, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    return;
+  }
 
   // Tường & nền phòng
   ctx.fillStyle = '#2d3340';
@@ -88,6 +105,8 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     const d = room.leftDoor;
     if (!d.broken) {
       ctx.fillStyle = '#7a4e2d';
+      ctx.save();
+      ctx.translate(d.shake > 0 ? Math.sin(d.shake * 2.2) * 3 : 0, 0);
       ctx.fillRect(d.x, d.y, d.width, d.height);
       // Vết nứt tăng theo số lần bị chém
       ctx.strokeStyle = '#1b100a';
@@ -100,11 +119,7 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
         ctx.lineTo(d.x + 2, y + 3);
         ctx.stroke();
       }
-    } else {
-      ctx.strokeStyle = '#5a3b24';
-      ctx.setLineDash([5, 5]);
-      ctx.strokeRect(d.x, d.y, d.width, d.height);
-      ctx.setLineDash([]);
+      ctx.restore();
     }
   }
 
@@ -137,6 +152,12 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
 
   drawPlayer(ctx, player);
   drawLighting(ctx, room, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  // Cửa đã phá: khoảng trống nhìn ra ngoài trời
+  if (room.leftDoor.broken) {
+    const d = room.leftDoor;
+    ctx.fillStyle = '#24365c';
+    ctx.fillRect(d.x, d.y, d.width, d.height);
+  }
   drawSlash(ctx, player);
 
   if (intruder && intruder.active && intruder.hp > 0) {

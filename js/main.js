@@ -1,5 +1,3 @@
-export const LOGICAL_WIDTH = 800;
-export const LOGICAL_HEIGHT = 450;
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, setupDisplay } from './core/display.js';
 import { createInput } from './core/input.js';
 import { ROOMS } from './data/rooms.js';

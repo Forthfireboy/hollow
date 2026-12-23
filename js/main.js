@@ -67,12 +67,12 @@ function performAttack() {
     if (dist < 58) {
       intruder.hp = Math.max(0, intruder.hp - 20);
       applyIntruderKnockback(intruder, player.facing, 8.5, -4.0, 0.25);
-      story.spawnParticles(
-        intruder.x + intruder.width / 2,
-        intruder.y + intruder.height / 2,
-        '#ff6b6b',
-        10
-      );
+      const hx = intruder.x + intruder.width / 2;
+      const hy = intruder.y + intruder.height / 2;
+      // Tia vàng nhỏ: mọi đòn trúng
+      story.spawnParticles(hx, hy, '#ffd43b', 10, 2, 2);
+      // Màu riêng theo loại địch (nếu có)
+      if (intruder.hitColor) story.spawnParticles(hx, hy, intruder.hitColor, 10);
     }
   }
 }

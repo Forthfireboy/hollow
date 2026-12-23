@@ -85,10 +85,13 @@ export function renderScene(ctx, room, player, activeNote, intruder, story) {
 
   // Kẻ thù xông vào (đã ẩn thanh máu)
   if (intruder && intruder.active && intruder.hp > 0) {
+    ctx.save();
+    if (Math.floor(intruder.hurtTimer * 10) % 2 === 1) ctx.globalAlpha = 0.25;
     ctx.fillStyle = '#d94848';
     ctx.fillRect(intruder.x, intruder.y, intruder.width, intruder.height);
     ctx.fillStyle = '#fff';
     ctx.fillRect(intruder.x + (intruder.x < player.x ? 24 : 6), intruder.y + 11, 7, 7);
+    ctx.restore();
 
     // Hiện dấu chấm than khi phát hiện nhân vật
     if (intruder.alertTimer > 0) {
@@ -101,12 +104,15 @@ export function renderScene(ctx, room, player, activeNote, intruder, story) {
     }
   }
 
-  // Nhân vật (đã xóa hiệu ứng nhấp nháy khi i-frame)
+  // Nhân vật (nhấp nháy khi vừa trúng đòn)
+  ctx.save();
+  if (Math.floor(player.hurtTimer / 6) % 2 === 1) ctx.globalAlpha = 0.25;
   ctx.fillStyle = '#e0e6ed';
   ctx.fillRect(player.x, player.y, player.width, player.height);
   ctx.fillStyle = '#181b22';
   const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
   ctx.fillRect(eyeX, player.y + 10, 8, 8);
+  ctx.restore();
 
   // Vết chém
   if (player.isAttacking) {

@@ -1,13 +1,18 @@
 export function createIntruder(room, options = {}) {
+  const floorY = room.y + room.height;
   return {
     active: false,
     entering: false,
     x: room.x - 45,
-    y: room.y + room.height - 40,
+    y: floorY - 40,
     width: 38,
     height: 40,
     speed: 2.35,
+    vy: 0,
+    gravity: 0.55,
     knockVx: 0,
+    knockVy: 0,
+    knockTimer: 0,
     detectRange: options.detectRange ?? 260,
     leashRange: options.leashRange ?? 430,
     instantDetect: options.instantDetect ?? true,
@@ -19,16 +24,18 @@ export function createIntruder(room, options = {}) {
   };
 }
 
-export function applyIntruderKnockback(intruder, dir, forceX = 8.5) {
-  intruder.knockVx = dir * forceX;
+export function applyIntruderKnockback(intruder, dir, forceX = 8.5, forceY = -4.0, duration = 0.25) {
+  const d = dir || 1;
+  intruder.knockVx = d * forceX * 3;
+  intruder.knockVy = forceY * 3;
+  intruder.knockTimer = duration * 3;
 }
 
 export function updateIntruder(intruder, player, room, dt = 1 / 60) {
   if (!intruder.active || intruder.hp <= 0) return;
 
-  if (intruder.alertTimer > 0) {
-    intruder.alertTimer = Math.max(0, intruder.alertTimer - dt);
-  }
+  if (intruder.alertTimer > 0) intruder.alertTimer = Math.max(0, intruder.alertTimer - dt);
+  if (intruder.knockTimer > 0) intruder.knockTimer = Math.max(0, intruder.knockTimer - dt);
 
   if (intruder.entering) {
     intruder.x += 4.2;
@@ -57,19 +64,37 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
   }
 
   let move = 0;
-  if (intruder.detected && dist > 38) {
+  if (intruder.knockTimer === 0 && intruder.detected && dist > 38) {
     move = Math.sign(dx) * intruder.speed;
     intruder.state = 'CHASE';
   } else {
-    intruder.state = intruder.detected ? 'CLOSE' : 'IDLE';
+    intruder.state = intruder.knockTimer > 0 ? 'KNOCKBACK' : (intruder.detected ? 'CLOSE' : 'IDLE');
   }
 
   intruder.x += move + intruder.knockVx;
-  intruder.knockVx *= Math.pow(0.8, dt * 60);
-  if (Math.abs(intruder.knockVx) < 0.08) intruder.knockVx = 0;
+  const decay = intruder.knockTimer > 0 ? Math.pow(0.94, dt * 60) : Math.pow(0.8, dt * 60);
+  intruder.knockVx *= decay;
+  if (Math.abs(intruder.knockVx) < 0.08 && intruder.knockTimer === 0) intruder.knockVx = 0;
 
-  if (intruder.x < room.x) intruder.x = room.x;
+  intruder.vy += intruder.gravity;
+  if (intruder.knockVy !== 0) {
+    intruder.vy = intruder.knockVy;
+    intruder.knockVy = 0;
+  }
+  intruder.y += intruder.vy;
+
+  const floorY = room.y + room.height;
+  if (intruder.y + intruder.height >= floorY) {
+    intruder.y = floorY - intruder.height;
+    intruder.vy = 0;
+  }
+
+  if (intruder.x < room.x) {
+    intruder.x = room.x;
+    if (intruder.knockVx < 0) intruder.knockVx = -intruder.knockVx * 0.4;
+  }
   if (intruder.x + intruder.width > room.x + room.width) {
     intruder.x = room.x + room.width - intruder.width;
+    if (intruder.knockVx > 0) intruder.knockVx = -intruder.knockVx * 0.4;
   }
 }

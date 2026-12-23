@@ -58,11 +58,31 @@ btnPause?.addEventListener('click', () => setPaused(!paused));
 btnResume?.addEventListener('click', () => setPaused(false));
 btnReset?.addEventListener('click', resetTest);
 
+const interactBtn = document.getElementById('interact-btn');
+
+function isNearDoor() {
+  const d = room.leftDoor;
+  return player.x - room.x < 50 && player.y + player.height > d.y;
+}
+
+function interactDoor() {
+  if (paused || noteUI.isOpen || cutscene.playing || player.hp <= 0 || !isNearDoor()) return;
+  // Đọc note xong thì cửa đã bung ra, nên cửa còn nguyên nghĩa là vẫn bị khóa
+  story.showMessage(room.leftDoor.broken
+    ? 'Cửa đã mở. (Khu vực tiếp theo chưa được xây dựng)'
+    : 'The door is locked from outside');
+}
+
+interactBtn.addEventListener('click', () => { if (!noteUI.activeNote) interactDoor(); });
+
 function performAttack() {
   if (paused || noteUI.isOpen || cutscene.playing || player.hp <= 0) return;
   const wasCd = player.attackCooldown;
   attackPlayer(player);
   if (wasCd > 0) return;
+
+  // Chém trúng cửa: quay mặt sang trái và đứng sát cửa
+  if (player.facing === -1 && isNearDoor()) story.hitDoor(room, intruder);
 
   if (intruder.active && intruder.hp > 0) {
     const hitX = player.x + player.width / 2 + player.facing * 44;
@@ -94,7 +114,11 @@ const noteUI = createNoteUI(
 input = createInput({
   onJump: () => { if (!paused && !noteUI.isOpen && !cutscene.playing && player.hp > 0) jumpPlayer(player); },
   onAttack: performAttack,
-  onInteract: () => { if (!paused && !cutscene.playing && noteUI.activeNote) noteUI.openCurrent(); },
+  onInteract: () => {
+    if (paused || cutscene.playing) return;
+    if (noteUI.activeNote) noteUI.openCurrent();
+    else interactDoor();
+  },
   onFullscreen: () => display.toggleFullscreen(),
   onEscape: () => {
     if (noteUI.isOpen) noteUI.close();
@@ -122,6 +146,9 @@ function gameLoop(now = performance.now()) {
         story.spawnParticles(lx, ly, '#9aa5b4', 8);
       }, dt);
       noteUI.updateProximity(player, room.notes);
+      // Nút tương tác dùng chung cho note và cửa
+      interactBtn.textContent = noteUI.activeNote ? 'ĐỌC NOTE [E]' : 'MỞ CỬA [E]';
+      if (!noteUI.activeNote && isNearDoor()) interactBtn.style.display = 'block';
       updateIntruder(intruder, player, room, dt);
       story.update(player, room);
       updateSoulOrbs(orbs, player, room);

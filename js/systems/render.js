@@ -89,6 +89,17 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     if (!d.broken) {
       ctx.fillStyle = '#7a4e2d';
       ctx.fillRect(d.x, d.y, d.width, d.height);
+      // Vết nứt tăng theo số lần bị chém
+      ctx.strokeStyle = '#1b100a';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < (d.hits || 0); i++) {
+        const y = d.y + 14 + i * 26;
+        ctx.beginPath();
+        ctx.moveTo(d.x + d.width, y);
+        ctx.lineTo(d.x + 9, y + 8);
+        ctx.lineTo(d.x + 2, y + 3);
+        ctx.stroke();
+      }
     } else {
       ctx.strokeStyle = '#5a3b24';
       ctx.setLineDash([5, 5]);

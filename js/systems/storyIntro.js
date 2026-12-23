@@ -25,17 +25,33 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
     state,
     spawnParticles,
     onNoteClosed(noteId, room, intruder) {
-      if (noteId === 'death_note' && !state.doorBroken) {
-        state.doorBroken = true;
-        room.leftDoor.broken = true;
-        state.shakeTimer = 18;
-        state.bannerTimer = 150;
-        state.bannerText = 'Cửa trái bị phá! Có thứ gì đó đang xông vào...';
-        spawnParticles(room.x, room.leftDoor.y + room.leftDoor.height / 2, '#9e6b43', 22);
-        intruder.active = true;
-        intruder.entering = true;
-        intruder.x = room.x - 45;
-      }
+      if (noteId === 'death_note') this.breakDoor(room, intruder);
+    },
+    showMessage(text) {
+      state.bannerText = text;
+      state.bannerTimer = 150;
+    },
+    // Cửa bị phá (do đọc note hoặc chém đủ 4 lần) và kẻ lạ xông vào
+    breakDoor(room, intruder) {
+      if (state.doorBroken) return;
+      state.doorBroken = true;
+      room.leftDoor.broken = true;
+      state.shakeTimer = 18;
+      this.showMessage('Cửa trái bị phá! Có thứ gì đó đang xông vào...');
+      spawnParticles(room.x, room.leftDoor.y + room.leftDoor.height / 2, '#9e6b43', 22);
+      intruder.active = true;
+      intruder.entering = true;
+      intruder.x = room.x - 45;
+    },
+    // Một nhát chém trúng cửa
+    hitDoor(room, intruder) {
+      const d = room.leftDoor;
+      if (d.broken) return;
+      d.hits = (d.hits || 0) + 1;
+      state.shakeTimer = 6;
+      spawnParticles(room.x, d.y + d.height / 2, '#ffd43b', 8, 2, 2);
+      spawnParticles(room.x, d.y + d.height / 2, '#9e6b43', 6);
+      if (d.hits >= 4) this.breakDoor(room, intruder);
     },
     update(player, room) {
       const onZone = player.x + player.width > room.hintZone.x &&
@@ -63,6 +79,7 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
       state.doorBroken = false;
       state.particles = [];
       room.leftDoor.broken = false;
+      room.leftDoor.hits = 0;
       if (hoverHintEl) hoverHintEl.classList.remove('show');
     }
   };

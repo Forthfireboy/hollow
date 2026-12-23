@@ -17,6 +17,7 @@ export function createPlayer(spawn) {
     maxHp: 100,
     invulnTimer: 0,
     iframeDelay: 0,
+    hurtTimer: 0,
     onGround: false,
     wasAirborne: true,
     isAttacking: false,
@@ -53,7 +54,8 @@ export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2, d
 export function damagePlayer(player, amount, knockDir = 0) {
   if (player.invulnTimer > 0 || player.hp <= 0) return;
   player.hp = Math.max(0, player.hp - amount);
-  player.invulnTimer = 40;
+  player.invulnTimer = 60; // 1 giây (60 frame)
+  player.hurtTimer = 60; // nhấp nháy
   applyPlayerKnockback(player, knockDir, 7.5, -4.2, 0.25);
 }
 
@@ -105,6 +107,7 @@ export function updatePlayer(player, moveX, room, onLand, dt = 1 / 60) {
   }
 
   if (player.invulnTimer > 0) player.invulnTimer--;
+  if (player.hurtTimer > 0) player.hurtTimer--;
   if (player.iframeDelay > 0 && --player.iframeDelay === 0) {
     player.invulnTimer = Math.max(player.invulnTimer, 10);
   }

@@ -19,6 +19,7 @@ export function createIntruder(room, options = {}) {
     instantDetect: options.instantDetect ?? true,
     detected: false,
     alertTimer: 0,
+    hurtTimer: 0, // bất tử + nhấp nháy sau khi trúng đòn (giây)
     hp: 60,
     maxHp: 60,
     hitColor: '#ff6b6b', // tia lửa riêng của loại địch này
@@ -42,6 +43,7 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
   if (!intruder.active || intruder.hp <= 0) return;
 
   if (intruder.alertTimer > 0) intruder.alertTimer = Math.max(0, intruder.alertTimer - dt);
+  if (intruder.hurtTimer > 0) intruder.hurtTimer = Math.max(0, intruder.hurtTimer - dt);
   if (intruder.knockTimer > 0) intruder.knockTimer = Math.max(0, intruder.knockTimer - dt);
   if (intruder.pauseTimer > 0) intruder.pauseTimer = Math.max(0, intruder.pauseTimer - dt);
 
@@ -74,6 +76,8 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
   let move = 0;
   if (intruder.pauseTimer > 0) {
     intruder.state = 'PAUSED';
+  } else if (intruder.alertTimer > 0) {
+    intruder.state = 'ALERT'; // đứng yên khi còn dấu chấm than
   } else if (intruder.knockTimer === 0 && intruder.detected && dist > 38) {
     move = Math.sign(dx) * intruder.speed;
     intruder.state = 'CHASE';

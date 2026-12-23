@@ -59,16 +59,15 @@ function performAttack() {
   attackPlayer(player);
   if (wasCd > 0) return;
 
-  if (intruder.active && intruder.hp > 0) {
-    const hitX = player.x + player.width / 2 + player.facing * 44;
-    const dist = Math.hypot(
-      hitX - (intruder.x + intruder.width / 2),
-      (player.y + player.height / 2) - (intruder.y + intruder.height / 2)
-    );
-    if (dist < 58) {
-      intruder.hp = Math.max(0, intruder.hp - 20);
-      intruder.x += player.facing * 18;
-      story.spawnParticles(intruder.x + intruder.width / 2, intruder.y + intruder.height / 2, '#ff6b6b', 10);
+  if (intruder.active && intruder.hp > 0 && player.hp > 0) {
+  const px = player.x + player.width / 2;
+  const ix = intruder.x + intruder.width / 2;
+  const touch = Math.abs(px - ix) < 38 && Math.abs(player.y - intruder.y) < 36;
+  if (touch) {
+    const prevHp = player.hp;
+    damagePlayer(player, 15, Math.sign(px - ix) || 1);
+    if (player.hp < prevHp) {
+      pauseIntruderAfterHit(intruder, 2.0);
     }
   }
 }

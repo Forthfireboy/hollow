@@ -6,6 +6,7 @@ import { spawnSoulOrbs, updateSoulOrbs } from './entities/soul.js';
 import { createPlayer, jumpPlayer, attackPlayer, damagePlayer, updatePlayer } from './entities/player.js';
 import { createNoteUI } from './systems/noteUI.js';
 import { createStoryIntro } from './systems/storyIntro.js';
+import { createLevelCutscene } from './systems/levelCutscene.js';
 import { renderScene } from './systems/render.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -16,6 +17,7 @@ let player = createPlayer(room.spawn);
 let intruder = createIntruder(room);
 let paused = false;
 let orbs = [];
+const cutscene = createLevelCutscene();
 
 const display = setupDisplay(
   canvas,
@@ -46,6 +48,7 @@ function resetTest() {
   player = createPlayer(room.spawn);
   intruder = createIntruder(room);
   orbs = [];
+  cutscene.reset();
   story.reset(room);
   noteUI.close();
   setPaused(false);
@@ -56,7 +59,7 @@ btnResume?.addEventListener('click', () => setPaused(false));
 btnReset?.addEventListener('click', resetTest);
 
 function performAttack() {
-  if (paused || noteUI.isOpen || player.hp <= 0) return;
+  if (paused || noteUI.isOpen || cutscene.playing || player.hp <= 0) return;
   const wasCd = player.attackCooldown;
   attackPlayer(player);
   if (wasCd > 0) return;
@@ -89,9 +92,9 @@ const noteUI = createNoteUI(
 );
 
 input = createInput({
-  onJump: () => { if (!paused && !noteUI.isOpen && player.hp > 0) jumpPlayer(player); },
+  onJump: () => { if (!paused && !noteUI.isOpen && !cutscene.playing && player.hp > 0) jumpPlayer(player); },
   onAttack: performAttack,
-  onInteract: () => { if (!paused && noteUI.activeNote) noteUI.openCurrent(); },
+  onInteract: () => { if (!paused && !cutscene.playing && noteUI.activeNote) noteUI.openCurrent(); },
   onFullscreen: () => display.toggleFullscreen(),
   onEscape: () => {
     if (noteUI.isOpen) noteUI.close();
@@ -112,7 +115,9 @@ function gameLoop(now = performance.now()) {
   lastTime = now;
 
   try {
-    if (!paused && !noteUI.isOpen) {
+    if (!paused && cutscene.playing) {
+      cutscene.update(dt); // game đứng yên trong lúc cutscene
+    } else if (!paused && !noteUI.isOpen) {
       updatePlayer(player, input.getMoveX(), room, (lx, ly) => {
         story.spawnParticles(lx, ly, '#9aa5b4', 8);
       }, dt);
@@ -120,6 +125,11 @@ function gameLoop(now = performance.now()) {
       updateIntruder(intruder, player, room, dt);
       story.update(player, room);
       updateSoulOrbs(orbs, player, room);
+      if (player.level >= 2 && !cutscene.done) {
+        cutscene.start();
+        document.getElementById('hover-hint')?.classList.remove('show');
+        input.clear();
+      }
 
       if (intruder.active && intruder.hp > 0 && player.hp > 0) {
         const px = player.x + player.width / 2;
@@ -134,7 +144,7 @@ function gameLoop(now = performance.now()) {
         }
       }
     }
-    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs);
+    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs, cutscene);
   } catch (err) {
     console.error('GameLoop error:', err);
   }

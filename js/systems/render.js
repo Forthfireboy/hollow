@@ -1,3 +1,4 @@
+import { applyCutsceneCamera, drawCutsceneSpotlight, drawSkillSquare } from './levelCutscene.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/display.js';
 
 // Thanh level màu trắng dưới thanh HP (không hiện số)
@@ -42,13 +43,27 @@ function drawPlayerHpBar(ctx, player) {
   ctx.restore();
 }
 
-export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = []) {
+function drawPlayer(ctx, player) {
+  // Nhân vật (nhấp nháy khi vừa trúng đòn)
+  ctx.save();
+  if (Math.floor(player.hurtTimer / 6) % 2 === 1) ctx.globalAlpha = 0.25;
+  ctx.fillStyle = '#e0e6ed';
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+  ctx.fillStyle = '#181b22';
+  const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
+  ctx.fillRect(eyeX, player.y + 10, 8, 8);
+  ctx.restore();
+}
+
+export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = [], cutscene) {
   ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   ctx.save();
   if (story?.state.shakeTimer > 0) {
     ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
   }
+
+  if (cutscene) applyCutsceneCamera(ctx, cutscene, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   // Tường & nền phòng
   ctx.fillStyle = '#2d3340';
@@ -118,15 +133,7 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     }
   }
 
-  // Nhân vật (nhấp nháy khi vừa trúng đòn)
-  ctx.save();
-  if (Math.floor(player.hurtTimer / 6) % 2 === 1) ctx.globalAlpha = 0.25;
-  ctx.fillStyle = '#e0e6ed';
-  ctx.fillRect(player.x, player.y, player.width, player.height);
-  ctx.fillStyle = '#181b22';
-  const eyeX = player.facing === 1 ? player.x + 22 : player.x + 6;
-  ctx.fillRect(eyeX, player.y + 10, 8, 8);
-  ctx.restore();
+  drawPlayer(ctx, player);
 
   // Vết chém
   if (player.isAttacking) {
@@ -169,9 +176,12 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     }
   }
 
+  if (cutscene) drawCutsceneSpotlight(ctx, cutscene, player, LOGICAL_WIDTH, LOGICAL_HEIGHT, drawPlayer);
+
   ctx.restore();
 
   // Thanh máu cố định góc trên trái (không bị rung theo camera)
   drawPlayerHpBar(ctx, player);
   drawSoulBar(ctx, player);
+  if (cutscene) drawSkillSquare(ctx, cutscene, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 }

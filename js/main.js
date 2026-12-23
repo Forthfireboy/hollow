@@ -58,15 +58,21 @@ function performAttack() {
   attackPlayer(player);
   if (wasCd > 0) return;
 
-  if (intruder.active && intruder.hp > 0 && player.hp > 0) {
-  const px = player.x + player.width / 2;
-  const ix = intruder.x + intruder.width / 2;
-  const touch = Math.abs(px - ix) < 38 && Math.abs(player.y - intruder.y) < 36;
-  if (touch) {
-    const prevHp = player.hp;
-    damagePlayer(player, 15, Math.sign(px - ix) || 1);
-    if (player.hp < prevHp) {
-      pauseIntruderAfterHit(intruder, 2.0);
+  if (intruder.active && intruder.hp > 0) {
+    const hitX = player.x + player.width / 2 + player.facing * 44;
+    const dist = Math.hypot(
+      hitX - (intruder.x + intruder.width / 2),
+      (player.y + player.height / 2) - (intruder.y + intruder.height / 2)
+    );
+    if (dist < 58) {
+      intruder.hp = Math.max(0, intruder.hp - 20);
+      applyIntruderKnockback(intruder, player.facing, 8.5, -4.0, 0.25);
+      story.spawnParticles(
+        intruder.x + intruder.width / 2,
+        intruder.y + intruder.height / 2,
+        '#ff6b6b',
+        10
+      );
     }
   }
 }
@@ -93,14 +99,19 @@ canvas.addEventListener('mousedown', (e) => {
   performAttack();
 });
 
-function gameLoop() {
+let lastTime = performance.now();
+
+function gameLoop(now = performance.now()) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
   try {
     if (!paused && !noteUI.isOpen) {
       updatePlayer(player, input.getMoveX(), room, (lx, ly) => {
         story.spawnParticles(lx, ly, '#9aa5b4', 8);
-      });
+      }, dt);
       noteUI.updateProximity(player, room.notes);
-      updateIntruder(intruder, player, room);
+      updateIntruder(intruder, player, room, dt);
       story.update(player, room);
 
       if (intruder.active && intruder.hp > 0 && player.hp > 0) {
@@ -108,7 +119,11 @@ function gameLoop() {
         const ix = intruder.x + intruder.width / 2;
         const touch = Math.abs(px - ix) < 38 && Math.abs(player.y - intruder.y) < 36;
         if (touch) {
+          const prevHp = player.hp;
           damagePlayer(player, 15, Math.sign(px - ix) || 1);
+          if (player.hp < prevHp) {
+            pauseIntruderAfterHit(intruder, 2.0);
+          }
         }
       }
     }

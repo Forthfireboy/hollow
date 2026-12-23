@@ -1,4 +1,4 @@
-export function createNoteUI(onToggle) {
+export function createNoteUI(onToggle, onClose) {
   const interactBtn = document.getElementById('interact-btn');
   const modal = document.getElementById('note-modal');
   const titleEl = document.getElementById('note-title');
@@ -13,14 +13,19 @@ export function createNoteUI(onToggle) {
     isOpen = true;
     titleEl.textContent = note.title;
     bodyEl.textContent = note.text;
+    modal.classList.add('show');
     modal.style.display = 'flex';
-    onToggle(true);
+    onToggle?.(true);
   }
 
   function close() {
+    if (!isOpen) return;
+    const closedId = activeNote?.id || null;
     isOpen = false;
+    modal.classList.remove('show');
     modal.style.display = 'none';
-    onToggle(false);
+    onToggle?.(false);
+    onClose?.(closedId);
   }
 
   interactBtn.addEventListener('click', () => open(activeNote));

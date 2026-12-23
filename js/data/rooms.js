@@ -8,7 +8,7 @@ export const ROOMS = {
     hole: { x: 145, width: 68 },
     spawn: { x: 161, y: -90 },
     leftDoor: { x: 30, y: 298, width: 18, height: 96, broken: false },
-    hintZone: { x: 320, y: 348, width: 130, height: 46 },
+    hintZone: { x: 145, width: 68 }, // ngay dưới lỗ trần
     notes: [
       {
         id: 'death_note',

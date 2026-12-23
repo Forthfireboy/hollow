@@ -50,7 +50,9 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
       const onZone = player.x + player.width > room.hintZone.x &&
         player.x < room.hintZone.x + room.hintZone.w &&
         player.onGround;
-      hoverHintEl.classList.toggle('show', state.hoveredHint || onZone);
+      if (hoverHintEl) {
+        hoverHintEl.classList.toggle('show', state.hoveredHint || onZone);
+      }
 
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const pt = state.particles[i];
@@ -71,7 +73,7 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
       state.doorBroken = false;
       state.particles = [];
       room.leftDoor.broken = false;
-      hoverHintEl.classList.remove('show');
+      if (hoverHintEl) hoverHintEl.classList.remove('show');
     }
   };
 }

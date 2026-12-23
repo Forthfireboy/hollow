@@ -67,18 +67,6 @@ export function renderScene(ctx, room, player, activeNote, intruder, story) {
     }
   }
 
-  // Vùng hover hướng dẫn
-  if (room.hintZone) {
-    const hz = room.hintZone;
-    ctx.strokeStyle = story?.state.hoveredHint ? 'rgba(242, 201, 76, 0.85)' : 'rgba(255, 255, 255, 0.16)';
-    ctx.setLineDash([4, 4]);
-    ctx.strokeRect(hz.x, hz.y, hz.width, hz.height);
-    ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(244, 238, 215, 0.55)';
-    ctx.font = '11px sans-serif';
-    ctx.fillText('HOVER / GUIDE', hz.x + 22, hz.y + 26);
-  }
-
   // Tờ note
   for (const n of room.notes) {
     ctx.fillStyle = '#f2c94c';

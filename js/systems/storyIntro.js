@@ -1,7 +1,6 @@
 export function createStoryIntro(canvas, logicalW, logicalH) {
   const hoverHintEl = document.getElementById('hover-hint');
   const state = {
-    hoveredHint: false,
     shakeTimer: 0,
     bannerTimer: 0,
     bannerText: '',
@@ -9,26 +8,18 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
     particles: []
   };
 
-  function spawnParticles(x, y, color, count = 14) {
+  function spawnParticles(x, y, color, count = 14, baseSize = 4, sizeRange = 5) {
     for (let i = 0; i < count; i++) {
       state.particles.push({
         x, y,
         vx: (Math.random() - 0.5) * 7,
         vy: -Math.random() * 6 - 1,
-        size: 4 + Math.random() * 5,
+        size: baseSize + Math.random() * sizeRange,
         life: 26 + Math.random() * 16,
         color
       });
     }
   }
-
-  canvas.addEventListener('pointermove', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const lx = ((e.clientX - rect.left) / rect.width) * logicalW;
-    const ly = ((e.clientY - rect.top) / rect.height) * logicalH;
-    state.hoveredHint = lx >= 320 && lx <= 450 && ly >= 348 && ly <= 394;
-  });
-  canvas.addEventListener('pointerleave', () => { state.hoveredHint = false; });
 
   return {
     state,
@@ -48,10 +39,10 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
     },
     update(player, room) {
       const onZone = player.x + player.width > room.hintZone.x &&
-        player.x < room.hintZone.x + room.hintZone.w &&
+        player.x < room.hintZone.x + room.hintZone.width &&
         player.onGround;
       if (hoverHintEl) {
-        hoverHintEl.classList.toggle('show', state.hoveredHint || onZone);
+        hoverHintEl.classList.toggle('show', onZone);
       }
 
       for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -66,7 +57,6 @@ export function createStoryIntro(canvas, logicalW, logicalH) {
       if (state.bannerTimer > 0) state.bannerTimer--;
     },
     reset(room) {
-      state.hoveredHint = false;
       state.shakeTimer = 0;
       state.bannerTimer = 0;
       state.bannerText = '';

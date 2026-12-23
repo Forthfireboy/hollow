@@ -1,14 +1,19 @@
-import { setupDisplay } from './core/display.js';
+import { LOGICAL_WIDTH, LOGICAL_HEIGHT, setupDisplay } from './core/display.js';
 import { createInput } from './core/input.js';
 import { ROOMS } from './data/rooms.js';
-import { createPlayer, jumpPlayer, attackPlayer, updatePlayer } from './entities/player.js';
+import { createPlayer, jumpPlayer, attackPlayer, damagePlayer, updatePlayer } from './entities/player.js';
+import { createIntruder, updateIntruder } from './entities/intruder.js';
 import { createNoteUI } from './systems/noteUI.js';
+import { createStoryIntro } from './systems/storyIntro.js';
 import { renderScene } from './systems/render.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const room = ROOMS.room_01;
-const player = createPlayer(room.spawn);
+
+let player = createPlayer(room.spawn);
+let intruder = createIntruder(room);
+let paused = false;
 
 const display = setupDisplay(
   canvas,
@@ -17,26 +22,98 @@ const display = setupDisplay(
   document.getElementById('stage-frame')
 );
 
+const story = createStoryIntro(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+const pauseModal = document.getElementById('pause-modal');
+const btnPause = document.getElementById('btn-pause');
+const btnResume = document.getElementById('btn-resume');
+const btnReset = document.getElementById('btn-reset');
+
 let input = null;
-const noteUI = createNoteUI((opened) => {
-  if (opened && input) input.clear();
-});
+
+function setPaused(next) {
+  paused = next;
+  if (pauseModal) {
+    pauseModal.classList.toggle('show', paused);
+    pauseModal.style.display = paused ? 'flex' : 'none';
+  }
+  if (paused && input) input.clear();
+}
+
+function resetTest() {
+  player = createPlayer(room.spawn);
+  intruder = createIntruder(room);
+  story.reset(room);
+  noteUI.close();
+  setPaused(false);
+}
+
+btnPause?.addEventListener('click', () => setPaused(!paused));
+btnResume?.addEventListener('click', () => setPaused(false));
+btnReset?.addEventListener('click', resetTest);
+
+function performAttack() {
+  if (paused || noteUI.isOpen || player.hp <= 0) return;
+  const wasCd = player.attackCooldown;
+  attackPlayer(player);
+  if (wasCd > 0) return;
+
+  if (intruder.active && intruder.hp > 0) {
+    const hitX = player.x + player.width / 2 + player.facing * 44;
+    const dist = Math.hypot(
+      hitX - (intruder.x + intruder.width / 2),
+      (player.y + player.height / 2) - (intruder.y + intruder.height / 2)
+    );
+    if (dist < 58) {
+      intruder.hp = Math.max(0, intruder.hp - 20);
+      intruder.x += player.facing * 18;
+      story.spawnParticles(intruder.x + intruder.width / 2, intruder.y + intruder.height / 2, '#ff6b6b', 10);
+    }
+  }
+}
+
+const noteUI = createNoteUI(
+  (opened) => { if (opened && input) input.clear(); },
+  (closedNoteId) => { story.onNoteClosed(closedNoteId, room, intruder); }
+);
 
 input = createInput({
-  onJump: () => { if (!noteUI.isOpen) jumpPlayer(player); },
-  onAttack: () => { if (!noteUI.isOpen) attackPlayer(player); },
-  onInteract: () => { if (noteUI.activeNote) noteUI.openCurrent(); },
+  onJump: () => { if (!paused && !noteUI.isOpen && player.hp > 0) jumpPlayer(player); },
+  onAttack: performAttack,
+  onInteract: () => { if (!paused && noteUI.activeNote) noteUI.openCurrent(); },
   onFullscreen: () => display.toggleFullscreen(),
-  onEscape: () => { if (noteUI.isOpen) noteUI.close(); }
+  onEscape: () => {
+    if (noteUI.isOpen) noteUI.close();
+    else setPaused(!paused);
+  }
+});
+
+// Click chuột trái trên PC để đánh (chỉ khi thao tác bằng chuột)
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  performAttack();
 });
 
 function gameLoop() {
   try {
-    if (!noteUI.isOpen) {
-      updatePlayer(player, input.getMoveX(), room);
+    if (!paused && !noteUI.isOpen) {
+      updatePlayer(player, input.getMoveX(), room, (lx, ly) => {
+        story.spawnParticles(lx, ly, '#9aa5b4', 8);
+      });
       noteUI.updateProximity(player, room.notes);
+      updateIntruder(intruder, player, room);
+      story.update(player, room);
+
+      if (intruder.active && intruder.hp > 0 && player.hp > 0) {
+        const px = player.x + player.width / 2;
+        const ix = intruder.x + intruder.width / 2;
+        const touch = Math.abs(px - ix) < 38 && Math.abs(player.y - intruder.y) < 36;
+        if (touch) {
+          damagePlayer(player, 15, Math.sign(px - ix) || 1);
+        }
+      }
     }
-    renderScene(ctx, room, player, noteUI.activeNote);
+    renderScene(ctx, room, player, noteUI.activeNote, intruder, story);
   } catch (err) {
     console.error('GameLoop error:', err);
   }

@@ -66,7 +66,7 @@ function performAttack() {
     );
     if (dist < 58) {
       intruder.hp = Math.max(0, intruder.hp - 20);
-      intruder.x += player.facing * 18;
+      applyIntruderKnockback(intruder, player.facing, 9, -4.2, 0.25);
       story.spawnParticles(intruder.x + intruder.width / 2, intruder.y + intruder.height / 2, '#ff6b6b', 10);
     }
   }

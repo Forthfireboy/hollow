@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>2D Action RPG</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <div id="stage-frame">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="controls">
+        <button id="btn-fullscreen" type="button">FULLSCREEN</button>
+        <button id="interact-btn" type="button">ĐỌC NOTE [E]</button>
+
+        <div id="joystick-zone"><div id="joystick-knob"></div></div>
+
+        <div id="action-buttons">
+          <button id="btn-atk" class="action-btn" type="button">ĐÁNH</button>
+          <button id="btn-jump" class="action-btn" type="button">NHẢY</button>
+        </div>
+      </div>
+
+      <div id="note-modal">
+        <div id="note-content">
+          <h3 id="note-title">Tờ giấy cũ</h3>
+          <p id="note-body"></p>
+          <button id="close-note" type="button">Đóng</button>
+        </div>
+      </div>
+
+      <div id="rotate-overlay">
+        <strong>Xoay ngang thiết bị để có trải nghiệm tốt nhất</strong>
+        <button id="dismiss-rotate" type="button">Vẫn chơi tiếp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- type="module" cho phép dùng import/export trực tiếp trên trình duyệt -->
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

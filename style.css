@@ -139,6 +139,14 @@
     transform: scale(0.94);
   }
 
+.top-btn.pause-right {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 7;
+  pointer-events: auto;
+}
+
   #btn-atk {
     background: rgba(235, 87, 87, 0.25);
     border-color: rgba(235, 87, 87, 0.7);

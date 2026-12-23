@@ -13,6 +13,7 @@ export function createIntruder(room, options = {}) {
     knockVx: 0,
     knockVy: 0,
     knockTimer: 0,
+    pauseTimer: 0,
     detectRange: options.detectRange ?? 260,
     leashRange: options.leashRange ?? 430,
     instantDetect: options.instantDetect ?? true,
@@ -26,9 +27,14 @@ export function createIntruder(room, options = {}) {
 
 export function applyIntruderKnockback(intruder, dir, forceX = 8.5, forceY = -4.0, duration = 0.25) {
   const d = dir || 1;
-  intruder.knockVx = d * forceX * 3;
-  intruder.knockVy = forceY * 3;
+  intruder.knockVx = d * forceX * 2;
+  intruder.knockVy = forceY * 2;
   intruder.knockTimer = duration * 3;
+}
+
+export function pauseIntruderAfterHit(intruder, duration = 2.0) {
+  intruder.pauseTimer = Math.max(intruder.pauseTimer, duration);
+  intruder.state = 'PAUSED';
 }
 
 export function updateIntruder(intruder, player, room, dt = 1 / 60) {
@@ -36,6 +42,7 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
 
   if (intruder.alertTimer > 0) intruder.alertTimer = Math.max(0, intruder.alertTimer - dt);
   if (intruder.knockTimer > 0) intruder.knockTimer = Math.max(0, intruder.knockTimer - dt);
+  if (intruder.pauseTimer > 0) intruder.pauseTimer = Math.max(0, intruder.pauseTimer - dt);
 
   if (intruder.entering) {
     intruder.x += 4.2;
@@ -64,7 +71,9 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
   }
 
   let move = 0;
-  if (intruder.knockTimer === 0 && intruder.detected && dist > 38) {
+  if (intruder.pauseTimer > 0) {
+    intruder.state = 'PAUSED';
+  } else if (intruder.knockTimer === 0 && intruder.detected && dist > 38) {
     move = Math.sign(dx) * intruder.speed;
     intruder.state = 'CHASE';
   } else {

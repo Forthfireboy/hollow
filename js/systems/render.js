@@ -1,4 +1,6 @@
 import { applyCutsceneCamera, drawCutsceneSpotlight, drawSkillSquare } from './levelCutscene.js';
+import { drawRoomDecor, drawLighting } from './roomDecor.js';
+import { drawSlash } from './slash.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/display.js';
 
 // Thanh level màu trắng dưới thanh HP (không hiện số)
@@ -73,8 +75,7 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     room.width + room.wallThickness * 2,
     room.height + room.wallThickness * 2
   );
-  ctx.fillStyle = '#181b22';
-  ctx.fillRect(room.x, room.y, room.width, room.height);
+  drawRoomDecor(ctx, room);
 
   // Lỗ trên trần
   if (room.hole) {
@@ -121,7 +122,13 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     ctx.fillStyle = '#fff';
     ctx.fillRect(intruder.x + (intruder.x < player.x ? 24 : 6), intruder.y + 11, 7, 7);
     ctx.restore();
+  }
 
+  drawPlayer(ctx, player);
+  drawLighting(ctx, room, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  drawSlash(ctx, player);
+
+  if (intruder && intruder.active && intruder.hp > 0) {
     // Hiện dấu chấm than khi phát hiện nhân vật
     if (intruder.alertTimer > 0) {
       ctx.save();
@@ -131,23 +138,6 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
       ctx.fillText('!', intruder.x + intruder.width / 2, intruder.y - 16);
       ctx.restore();
     }
-  }
-
-  drawPlayer(ctx, player);
-
-  // Vết chém
-  if (player.isAttacking) {
-    ctx.save();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    const cx = player.x + player.width / 2 + player.facing * 26;
-    const cy = player.y + player.height / 2;
-    if (player.facing === 1) ctx.arc(cx - 10, cy, 32, -Math.PI * 0.45, Math.PI * 0.45);
-    else ctx.arc(cx + 10, cy, 32, Math.PI * 0.55, Math.PI * 1.45);
-    ctx.stroke();
-    ctx.restore();
   }
 
   // Soul orbs

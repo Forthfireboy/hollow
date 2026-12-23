@@ -12,7 +12,7 @@
       <canvas id="gameCanvas"></canvas>
 
       <div id="controls">
-        <button id="btn-fullscreen" type="button">FULLSCREEN</button>
+        <button id="btn-pause" class="top-btn pause-right" type="button">PAUSE</button>
         <button id="interact-btn" type="button">ĐỌC NOTE [E]</button>
 
         <div id="joystick-zone"><div id="joystick-knob"></div></div>
@@ -22,11 +22,20 @@
         <div id="action-buttons">
           <button id="btn-atk" class="action-btn" type="button">ĐÁNH</button>
           <button id="btn-jump" class="action-btn" type="button">NHẢY</button>
-          <button id="btn-pause" class="top-btn pause-right" type="button">PAUSE</button>
         </div>
       </div>
 
-      <div id="note-modal">
+      <!-- Giao diện Pause (chứa Fullscreen + Resume + Reset) -->
+      <div id="pause-modal" class="modal-backdrop">
+        <div id="pause-card">
+          <h3>Tạm dừng</h3>
+          <button id="btn-resume" class="modal-btn btn-primary" type="button">Tiếp tục</button>
+          <button id="btn-fullscreen" class="modal-btn btn-secondary" type="button">FULLSCREEN</button>
+          <button id="btn-reset" class="modal-btn btn-warn" type="button">Reset Test</button>
+        </div>
+      </div>
+
+      <div id="note-modal" class="modal-backdrop">
         <div id="note-content">
           <h3 id="note-title">Tờ giấy cũ</h3>
           <p id="note-body"></p>

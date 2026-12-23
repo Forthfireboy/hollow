@@ -1,5 +1,19 @@
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/display.js';
 
+// Thanh level màu trắng dưới thanh HP (không hiện số)
+function drawSoulBar(ctx, player) {
+  const x = 16;
+  const y = 36;
+  const w = 188;
+  const h = 6;
+  ctx.fillStyle = 'rgba(12, 14, 20, 0.85)';
+  ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  ctx.fillStyle = '#2d3340';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x, y, w * (player.soul / player.soulToNext), h);
+}
+
 function drawPlayerHpBar(ctx, player) {
   const x = 16;
   const y = 14;
@@ -28,7 +42,7 @@ function drawPlayerHpBar(ctx, player) {
   ctx.restore();
 }
 
-export function renderScene(ctx, room, player, activeNote, intruder, story) {
+export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = []) {
   ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   ctx.save();
@@ -129,6 +143,14 @@ export function renderScene(ctx, room, player, activeNote, intruder, story) {
     ctx.restore();
   }
 
+  // Soul orbs
+  ctx.fillStyle = '#ffffff';
+  for (const o of orbs) {
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Particles
   if (story) {
     for (const pt of story.state.particles) {
@@ -151,4 +173,5 @@ export function renderScene(ctx, room, player, activeNote, intruder, story) {
 
   // Thanh máu cố định góc trên trái (không bị rung theo camera)
   drawPlayerHpBar(ctx, player);
+  drawSoulBar(ctx, player);
 }

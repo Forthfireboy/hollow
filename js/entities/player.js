@@ -6,6 +6,8 @@ export function createPlayer(spawn) {
     height: 36,
     vx: 0,
     vy: 0,
+    knockVx: 0,
+    knockVy: 0,
     speed: 4.5,
     jumpForce: -11.5,
     gravity: 0.55,
@@ -13,6 +15,7 @@ export function createPlayer(spawn) {
     hp: 100,
     maxHp: 100,
     invulnTimer: 0,
+    slashIframeTimer: 0,
     onGround: false,
     wasAirborne: true,
     isAttacking: false,
@@ -33,21 +36,36 @@ export function attackPlayer(player) {
   player.isAttacking = true;
   player.attackTimer = 10;
   player.attackCooldown = 18;
+  // I-frame 0.2 giây khi chém
+  player.slashIframeTimer = Math.max(player.slashIframeTimer, 0.2);
+  player.invulnTimer = Math.max(player.invulnTimer, 24);
+}
+
+export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2) {
+  player.knockVx = dir * forceX;
+  player.knockVy = forceY;
 }
 
 export function damagePlayer(player, amount, knockDir = 0) {
-  if (player.invulnTimer > 0 || player.hp <= 0) return;
+  if (player.slashIframeTimer > 0 || player.invulnTimer > 0 || player.hp <= 0) return;
   player.hp = Math.max(0, player.hp - amount);
   player.invulnTimer = 40;
-  player.vx = knockDir * 5;
-  player.vy = -4.5;
+  applyPlayerKnockback(player, knockDir || -player.facing, 7.5, -4.2);
 }
 
-export function updatePlayer(player, moveX, room, onLand) {
-  player.vx = moveX * player.speed;
+export function updatePlayer(player, moveX, room, onLand, dt = 1 / 60) {
+  player.vx = moveX * player.speed + player.knockVx;
+  player.knockVx *= Math.pow(0.82, dt * 60);
+  if (Math.abs(player.knockVx) < 0.08) player.knockVx = 0;
+
   if (moveX !== 0) player.facing = moveX > 0 ? 1 : -1;
 
   player.vy += player.gravity;
+  if (player.knockVy !== 0) {
+    player.vy = Math.min(player.vy, player.knockVy);
+    player.knockVy = 0;
+  }
+
   player.x += player.vx;
   player.y += player.vy;
 
@@ -55,9 +73,7 @@ export function updatePlayer(player, moveX, room, onLand) {
   if (player.y + player.height >= floorY) {
     player.y = floorY - player.height;
     player.vy = 0;
-    if (player.wasAirborne) {
-      onLand?.(player.x + player.width / 2, floorY);
-    }
+    if (player.wasAirborne) onLand?.(player.x + player.width / 2, floorY);
     player.onGround = true;
     player.wasAirborne = false;
   } else {
@@ -65,7 +81,6 @@ export function updatePlayer(player, moveX, room, onLand) {
     player.wasAirborne = true;
   }
 
-  // Cho phép rơi xuyên qua lỗ trần trước khi kẹp vào tường trái/phải
   if (player.y > room.y - 10) {
     if (player.x < room.x) player.x = room.x;
     if (player.x + player.width > room.x + room.width) {
@@ -73,8 +88,10 @@ export function updatePlayer(player, moveX, room, onLand) {
     }
   }
 
+  if (player.slashIframeTimer > 0) {
+    player.slashIframeTimer = Math.max(0, player.slashIframeTimer - dt);
+  }
   if (player.invulnTimer > 0) player.invulnTimer--;
-
   if (player.attackTimer > 0) {
     player.attackTimer--;
     if (player.attackTimer <= 0) player.isAttacking = false;

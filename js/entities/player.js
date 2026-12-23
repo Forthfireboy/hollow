@@ -8,6 +8,7 @@ export function createPlayer(spawn) {
     vy: 0,
     knockVx: 0,
     knockVy: 0,
+    knockTimer: 0,
     speed: 4.5,
     jumpForce: -11.5,
     gravity: 0.55,
@@ -36,33 +37,45 @@ export function attackPlayer(player) {
   player.isAttacking = true;
   player.attackTimer = 10;
   player.attackCooldown = 18;
-  // I-frame 0.2 giây khi chém
-  player.slashIframeTimer = Math.max(player.slashIframeTimer, 0.2);
-  player.invulnTimer = Math.max(player.invulnTimer, 24);
+  // I-frame 0.5 giây khi chém
+  player.slashIframeTimer = Math.max(player.slashIframeTimer, 0.5);
+  player.invulnTimer = Math.max(player.invulnTimer, 36);
 }
 
-export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2) {
-  player.knockVx = dir * forceX;
-  player.knockVy = forceY;
+export function applyPlayerKnockback(player, dir, forceX = 7.5, forceY = -4.2, duration = 0.25) {
+  const d = dir || -player.facing || 1;
+  player.knockVx = d * forceX * 3;
+  player.knockVy = forceY * 3;
+  player.knockTimer = duration * 3;
+  player.onGround = false;
+  player.wasAirborne = true;
 }
 
 export function damagePlayer(player, amount, knockDir = 0) {
   if (player.slashIframeTimer > 0 || player.invulnTimer > 0 || player.hp <= 0) return;
   player.hp = Math.max(0, player.hp - amount);
   player.invulnTimer = 40;
-  applyPlayerKnockback(player, knockDir || -player.facing, 7.5, -4.2);
+  applyPlayerKnockback(player, knockDir, 7.5, -4.2, 0.25);
 }
 
 export function updatePlayer(player, moveX, room, onLand, dt = 1 / 60) {
-  player.vx = moveX * player.speed + player.knockVx;
-  player.knockVx *= Math.pow(0.82, dt * 60);
-  if (Math.abs(player.knockVx) < 0.08) player.knockVx = 0;
+  if (player.knockTimer > 0) {
+    player.knockTimer = Math.max(0, player.knockTimer - dt);
+  }
 
-  if (moveX !== 0) player.facing = moveX > 0 ? 1 : -1;
+  const moveComponent = player.knockTimer > 0 ? moveX * player.speed * 0.25 : moveX * player.speed;
+  player.vx = moveComponent + player.knockVx;
+
+  // Giảm tốc chậm hơn (3x thời gian bay) để cảm giác bay đi rõ rệt
+  const decay = player.knockTimer > 0 ? Math.pow(0.94, dt * 60) : Math.pow(0.82, dt * 60);
+  player.knockVx *= decay;
+  if (Math.abs(player.knockVx) < 0.08 && player.knockTimer === 0) player.knockVx = 0;
+
+  if (moveX !== 0 && player.knockTimer === 0) player.facing = moveX > 0 ? 1 : -1;
 
   player.vy += player.gravity;
   if (player.knockVy !== 0) {
-    player.vy = Math.min(player.vy, player.knockVy);
+    player.vy = player.knockVy;
     player.knockVy = 0;
   }
 
@@ -82,9 +95,13 @@ export function updatePlayer(player, moveX, room, onLand, dt = 1 / 60) {
   }
 
   if (player.y > room.y - 10) {
-    if (player.x < room.x) player.x = room.x;
+    if (player.x < room.x) {
+      player.x = room.x;
+      if (player.knockVx < 0) player.knockVx = -player.knockVx * 0.4;
+    }
     if (player.x + player.width > room.x + room.width) {
       player.x = room.x + room.width - player.width;
+      if (player.knockVx > 0) player.knockVx = -player.knockVx * 0.4;
     }
   }
 

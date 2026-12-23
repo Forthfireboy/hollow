@@ -17,7 +17,7 @@ const display = setupDisplay(
   document.getElementById('stage-frame')
 );
 
-let input;
+let input = null;
 const noteUI = createNoteUI((opened) => {
   if (opened && input) input.clear();
 });
@@ -31,11 +31,15 @@ input = createInput({
 });
 
 function gameLoop() {
-  if (!noteUI.isOpen) {
-    updatePlayer(player, input.getMoveX(), room);
-    noteUI.updateProximity(player, room.notes);
+  try {
+    if (!noteUI.isOpen) {
+      updatePlayer(player, input.getMoveX(), room);
+      noteUI.updateProximity(player, room.notes);
+    }
+    renderScene(ctx, room, player, noteUI.activeNote);
+  } catch (err) {
+    console.error('GameLoop error:', err);
   }
-  renderScene(ctx, room, player, noteUI.activeNote);
   requestAnimationFrame(gameLoop);
 }
 

@@ -1,3 +1,4 @@
+import { createIntruder, applyIntruderKnockback, pauseIntruderAfterHit, updateIntruder } from './entities/intruder.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, setupDisplay } from './core/display.js';
 import { createInput } from './core/input.js';
 import { ROOMS } from './data/rooms.js';

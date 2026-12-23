@@ -2,6 +2,7 @@ import { createIntruder, applyIntruderKnockback, pauseIntruderAfterHit, updateIn
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT, setupDisplay } from './core/display.js';
 import { createInput } from './core/input.js';
 import { ROOMS } from './data/rooms.js';
+import { spawnSoulOrbs, updateSoulOrbs } from './entities/soul.js';
 import { createPlayer, jumpPlayer, attackPlayer, damagePlayer, updatePlayer } from './entities/player.js';
 import { createNoteUI } from './systems/noteUI.js';
 import { createStoryIntro } from './systems/storyIntro.js';
@@ -14,6 +15,7 @@ const room = ROOMS.room_01;
 let player = createPlayer(room.spawn);
 let intruder = createIntruder(room);
 let paused = false;
+let orbs = [];
 
 const display = setupDisplay(
   canvas,
@@ -43,6 +45,7 @@ function setPaused(next) {
 function resetTest() {
   player = createPlayer(room.spawn);
   intruder = createIntruder(room);
+  orbs = [];
   story.reset(room);
   noteUI.close();
   setPaused(false);
@@ -74,6 +77,8 @@ function performAttack() {
       story.spawnParticles(hx, hy, '#ffd43b', 10, 2, 2);
       // Màu riêng theo loại địch (nếu có)
       if (intruder.hitColor) story.spawnParticles(hx, hy, intruder.hitColor, 10);
+      // Quái chết thì rơi soul
+      if (intruder.hp === 0) spawnSoulOrbs(orbs, hx, hy, intruder.soulValue);
     }
   }
 }
@@ -114,6 +119,7 @@ function gameLoop(now = performance.now()) {
       noteUI.updateProximity(player, room.notes);
       updateIntruder(intruder, player, room, dt);
       story.update(player, room);
+      updateSoulOrbs(orbs, player, room);
 
       if (intruder.active && intruder.hp > 0 && player.hp > 0) {
         const px = player.x + player.width / 2;
@@ -128,7 +134,7 @@ function gameLoop(now = performance.now()) {
         }
       }
     }
-    renderScene(ctx, room, player, noteUI.activeNote, intruder, story);
+    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs);
   } catch (err) {
     console.error('GameLoop error:', err);
   }

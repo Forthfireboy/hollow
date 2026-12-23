@@ -22,6 +22,7 @@ export function createIntruder(room, options = {}) {
     hurtTimer: 0, // bất tử + nhấp nháy sau khi trúng đòn (giây)
     hp: 60,
     maxHp: 60,
+    soulValue: 20, // soul mỗi viên, mỗi loại quái một giá trị
     hitColor: '#ff6b6b', // tia lửa riêng của loại địch này
     state: 'IDLE'
   };

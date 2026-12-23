@@ -3,7 +3,6 @@ import { LOGICAL_WIDTH, LOGICAL_HEIGHT, setupDisplay } from './core/display.js';
 import { createInput } from './core/input.js';
 import { ROOMS } from './data/rooms.js';
 import { createPlayer, jumpPlayer, attackPlayer, damagePlayer, updatePlayer } from './entities/player.js';
-import { createIntruder, updateIntruder } from './entities/intruder.js';
 import { createNoteUI } from './systems/noteUI.js';
 import { createStoryIntro } from './systems/storyIntro.js';
 import { renderScene } from './systems/render.js';

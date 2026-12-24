@@ -1,4 +1,6 @@
 // Soul orb: rơi theo trọng lực, sau đó bị hút về nhân vật
+const SOUL_GROWTH = 1.2; // chỉnh để cân bằng
+
 export function spawnSoulOrbs(orbs, x, y, value) {
   const count = 2 + Math.floor(Math.random() * 2); // 2-3 viên
   for (let i = 0; i < count; i++) {
@@ -45,5 +47,9 @@ function gainSoul(player, value) {
   while (player.soul >= player.soulToNext) {
     player.soul -= player.soulToNext;
     player.level++;
+    // Thưởng lên level: hồi đầy máu, 1 linh hồn cô đặc, thanh soul tăng 20%
+    player.hp = player.maxHp;
+    player.condensed++;
+    player.soulToNext = Math.round(player.soulToNext * SOUL_GROWTH);
   }
 }

@@ -113,14 +113,15 @@ export function drawOutside(ctx, camX, w, h) {
 
   ctx.save();
   ctx.translate(-camX, 0);
-  for (let i = 0; 120 + i * 640 + RUIN_WIDTH < PATH - 200; i++) {
-    const x = 120 + i * 640;
+  for (let i = 0; 120 + i * 1100 + RUIN_WIDTH < PATH - 200; i++) {
+    const x = 120 + i * 1100;
     if (x > camX - RUIN_WIDTH - 40 && x < camX + w + 40) ruin(ctx, x, floor, i % 4);
   }
 
-  for (let i = 0; 590 + i * 640 < PATH - 200; i++) {
-    const x = 590 + i * 640;
-    if (x > camX - 60 && x < camX + w + 20) streetLight(ctx, x, floor, i === 2 || i === 7);
+  // Hai cột đèn trong mỗi khoảng trống giữa các nhà
+  for (let i = 0; i < 12; i++) {
+    const x = 640 + Math.floor(i / 2) * 1100 + (i % 2) * 360;
+    if (x < PATH - 200 && x > camX - 60 && x < camX + w + 20) streetLight(ctx, x, floor, i === 2 || i === 7);
   }
 
   // Đất phủ tuyết và đường sỏi cũ

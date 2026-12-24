@@ -42,7 +42,7 @@ export function createInventory(onOpen) {
           ${label('CÔNG CỤ')}${grid(2, slot('tool', 'Công cụ').repeat(2))}
         </div>
       </div>
-      <div style="border-top:1px solid rgba(255,255,255,0.35);padding-top:1.5cqh">${grid(4, slot('bag', 'Kho đồ').repeat(20))}</div>
+      <div style="border-top:1px solid rgba(255,255,255,0.35);padding-top:1.5cqh">${grid(4, slot('bag', 'Kho đồ').repeat(12))}</div>
     </div>`;
   stage.append(btn, panel);
 

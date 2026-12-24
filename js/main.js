@@ -10,6 +10,7 @@ import { createLevelCutscene } from './systems/levelCutscene.js';
 import { createDeathScreen } from './systems/death.js';
 import { createInventory } from './systems/inventory.js';
 import { OUTSIDE_ROOM, PATH, cameraX } from './systems/outside.js';
+import { createSkillTree } from './systems/skillTree.js';
 import { renderScene } from './systems/render.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -26,6 +27,8 @@ let fade = null; // { t, to } chuyển cảnh mờ dần
 let runFrame = 0;
 const death = createDeathScreen(respawn);
 const inventory = createInventory(() => input.clear());
+const skillTree = createSkillTree(() => input.clear());
+const menuOpen = () => inventory.isOpen || skillTree.isOpen;
 
 // Hai quái ngoài đường ở 1/3 và 2/3 quãng đường tính từ nhà
 function createWilds() {
@@ -45,6 +48,7 @@ function clearRun() {
   wilds = createWilds();
   wildOrbs = [];
   inventory.close();
+  skillTree.close();
   area = 'house';
   fade = null;
   death.reset();
@@ -52,8 +56,8 @@ function clearRun() {
 
 // Hồi sinh ở điểm rơi ban đầu, giữ level và soul
 function respawn() {
-  const { level, soul, soulToNext } = player;
-  player = Object.assign(createPlayer(room.spawn), { level, soul, soulToNext });
+  const { level, soul, soulToNext, condensed } = player;
+  player = Object.assign(createPlayer(room.spawn), { level, soul, soulToNext, condensed });
   intruder = createIntruder(room);
   orbs = [];
   clearRun();
@@ -116,7 +120,7 @@ function interactDoor() {
 interactBtn.addEventListener('click', () => { if (!noteUI.activeNote) interactDoor(); });
 
 function performAttack() {
-  if (paused || noteUI.isOpen || inventory.isOpen || cutscene.playing || player.hp <= 0) return;
+  if (paused || noteUI.isOpen || menuOpen() || cutscene.playing || player.hp <= 0) return;
   const wasCd = player.attackCooldown;
   attackPlayer(player, input.getAimAngle());
   if (wasCd > 0 || fade) return;
@@ -154,16 +158,16 @@ const noteUI = createNoteUI(
 );
 
 input = createInput({
-  onJump: () => { if (!paused && !noteUI.isOpen && !inventory.isOpen && !cutscene.playing && player.hp > 0) jumpPlayer(player); },
+  onJump: () => { if (!paused && !noteUI.isOpen && !menuOpen() && !cutscene.playing && player.hp > 0) jumpPlayer(player); },
   onAttack: performAttack,
   onInteract: () => {
-    if (paused || inventory.isOpen || cutscene.playing) return;
+    if (paused || menuOpen() || cutscene.playing) return;
     if (noteUI.activeNote) noteUI.openCurrent();
     else interactDoor();
   },
   onFullscreen: () => display.toggleFullscreen(),
   onEscape: () => {
-    if (inventory.isOpen) inventory.close();
+    if (menuOpen()) { inventory.close(); skillTree.close(); }
     else if (noteUI.isOpen) noteUI.close();
     else setPaused(!paused);
   }
@@ -233,7 +237,7 @@ function gameLoop(now = performance.now()) {
       updateFade(dt);
     } else if (!paused && cutscene.playing) {
       cutscene.update(dt); // game đứng yên trong lúc cutscene
-    } else if (!paused && !noteUI.isOpen && !inventory.isOpen) {
+    } else if (!paused && !noteUI.isOpen && !menuOpen()) {
       updatePlayer(player, input.getMoveX(), curRoom(), (lx, ly) => {
         story.spawnParticles(lx, ly, '#9aa5b4', 8);
       }, dt);
@@ -273,6 +277,7 @@ function gameLoop(now = performance.now()) {
       }
     }
     inventory.setVisible(!death.active);
+    skillTree.update(cutscene.done && !death.active, player.condensed);
     renderScene(ctx, room, player, noteUI.activeNote, intruder, story, curOrbs(), cutscene, area, wilds);
     if (fade) {
       ctx.fillStyle = `rgba(0,0,0,${1 - Math.abs(fade.t - 0.4) / 0.4})`;

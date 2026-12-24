@@ -16,6 +16,13 @@ function drawSoulBar(ctx, player) {
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(x, y, w * (player.soul / player.soulToNext), h);
+  ctx.save();
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 4;
+  ctx.fillText(`LV ${player.level}`, x, y + h + 15);
+  ctx.restore();
 }
 
 function drawPlayerHpBar(ctx, player) {

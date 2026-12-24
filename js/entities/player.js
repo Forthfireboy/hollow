@@ -21,6 +21,7 @@ export function createPlayer(spawn) {
     level: 1,
     soul: 0,
     soulToNext: 40,
+    condensed: 0, // linh hồn cô đặc
     onGround: false,
     wasAirborne: true,
     isAttacking: false,

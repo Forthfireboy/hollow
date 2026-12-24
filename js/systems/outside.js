@@ -76,6 +76,23 @@ function ruin(ctx, x, floor, style) {
   }
 }
 
+// Cột đèn đường đã tắt; cột thứ 3 và 8 mất chụp đèn
+function streetLight(ctx, x, floor, broken) {
+  const top = floor - (broken ? 128 : 150);
+  box(ctx, '#1f2430', x - 8, floor - 10, 16, 10);
+  beam(ctx, x, floor, x, top, 6, '#566078');
+  if (broken) {
+    poly(ctx, '#566078', [[x - 3, top], [x - 1, top - 9], [x + 1, top - 3], [x + 3, top - 12], [x + 3, top]]);
+    return;
+  }
+  beam(ctx, x, top, x + 26, top, 5, '#566078');
+  beam(ctx, x + 26, top, x + 26, top + 8, 2, '#566078');
+  poly(ctx, '#566078', [[x + 14, top + 14], [x + 26, top + 5], [x + 38, top + 14]]);
+  box(ctx, '#2a3350', x + 18, top + 14, 16, 20); // kính tối, không sáng
+  box(ctx, '#566078', x + 16, top + 34, 20, 4);
+  box(ctx, '#cfd9ea', x + 17, top + 9, 18, 3);   // tuyết đọng
+}
+
 export function drawOutside(ctx, camX, w, h) {
   const floor = OUTSIDE_ROOM.y + OUTSIDE_ROOM.height;
   box(ctx, '#111a2e', -20, -20, w + 40, h + 40);
@@ -99,6 +116,11 @@ export function drawOutside(ctx, camX, w, h) {
   for (let i = 0; 120 + i * 640 + RUIN_WIDTH < PATH - 200; i++) {
     const x = 120 + i * 640;
     if (x > camX - RUIN_WIDTH - 40 && x < camX + w + 40) ruin(ctx, x, floor, i % 4);
+  }
+
+  for (let i = 0; 590 + i * 640 < PATH - 200; i++) {
+    const x = 590 + i * 640;
+    if (x > camX - 60 && x < camX + w + 20) streetLight(ctx, x, floor, i === 2 || i === 7);
   }
 
   // Đất phủ tuyết và đường sỏi cũ

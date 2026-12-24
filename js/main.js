@@ -9,6 +9,7 @@ import { createStoryIntro } from './systems/storyIntro.js';
 import { createLevelCutscene } from './systems/levelCutscene.js';
 import { createDeathScreen } from './systems/death.js';
 import { createInventory } from './systems/inventory.js';
+import { OUTSIDE_ROOM, PATH, cameraX } from './systems/outside.js';
 import { renderScene } from './systems/render.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -26,7 +27,23 @@ let runFrame = 0;
 const death = createDeathScreen(respawn);
 const inventory = createInventory(() => input.clear());
 
+// Hai quái ngoài đường ở 1/3 và 2/3 quãng đường tính từ nhà, tầm nhìn ngắn hơn
+function createWilds() {
+  return [1, 2].map((n) => {
+    const e = createIntruder(OUTSIDE_ROOM, { instantDetect: false, detectRange: 170, leashRange: 320 });
+    return Object.assign(e, { active: true, x: PATH - (PATH * n) / 3 });
+  });
+}
+let wilds = createWilds();
+let wildOrbs = [];
+const curRoom = () => (area === 'house' ? room : OUTSIDE_ROOM);
+const foes = () => (area === 'house' ? [intruder] : wilds);
+const curOrbs = () => (area === 'house' ? orbs : wildOrbs);
+const viewX = () => (area === 'house' ? 0 : cameraX(player));
+
 function clearRun() {
+  wilds = createWilds();
+  wildOrbs = [];
   inventory.close();
   area = 'house';
   fade = null;
@@ -102,12 +119,13 @@ function performAttack() {
   if (paused || noteUI.isOpen || inventory.isOpen || cutscene.playing || player.hp <= 0) return;
   const wasCd = player.attackCooldown;
   attackPlayer(player, input.getAimAngle());
-  if (wasCd > 0 || area !== 'house' || fade) return;
+  if (wasCd > 0 || fade) return;
 
   // Chém trúng cửa: quay mặt sang trái và đứng sát cửa
-  if (Math.cos(player.attackAngle) < -0.5 && isNearDoor()) story.hitDoor(room, intruder);
+  if (area === 'house' && Math.cos(player.attackAngle) < -0.5 && isNearDoor()) story.hitDoor(room, intruder);
 
-  if (intruder.active && intruder.hp > 0) {
+  for (const intruder of foes()) {
+    if (!intruder.active || intruder.hp <= 0) continue;
     // Vùng chém: nửa vòng tròn 180 độ theo hướng chém
     const cx = player.x + player.width / 2;
     const cy = player.y + player.height / 2;
@@ -125,7 +143,7 @@ function performAttack() {
       // Màu riêng theo loại địch (nếu có)
       if (intruder.hitColor) story.spawnParticles(hx, hy, intruder.hitColor, 10);
       // Quái chết thì rơi soul
-      if (intruder.hp === 0) spawnSoulOrbs(orbs, hx, hy, intruder.soulValue);
+      if (intruder.hp === 0) spawnSoulOrbs(curOrbs(), hx, hy, intruder.soulValue);
     }
   }
 }
@@ -175,7 +193,7 @@ function checkDoorway() {
   const move = input.getMoveX();
   const out = area === 'house' && room.leftDoor.broken && move < 0 &&
     player.x <= room.x + 1 && player.y + player.height > room.leftDoor.y;
-  const back = area === 'outside' && move > 0 && player.x + player.width >= room.x + room.width - 1;
+  const back = area === 'outside' && move > 0 && player.x + player.width >= PATH - 1;
   if (out || back) {
     fade = { t: 0, to: out ? 'outside' : 'house' };
     input.clear();
@@ -187,7 +205,7 @@ function updateFade(dt) {
   fade.t += dt;
   if (fade.t >= 0.4 && area !== fade.to) {
     area = fade.to;
-    player.x = area === 'outside' ? room.x + room.width - 80 : room.x + 24;
+    player.x = area === 'outside' ? PATH - 80 : room.x + 24;
     player.facing = area === 'outside' ? -1 : 1;
     story.state.particles = [];
     story.state.bannerTimer = 0;
@@ -216,7 +234,7 @@ function gameLoop(now = performance.now()) {
     } else if (!paused && cutscene.playing) {
       cutscene.update(dt); // game đứng yên trong lúc cutscene
     } else if (!paused && !noteUI.isOpen && !inventory.isOpen) {
-      updatePlayer(player, input.getMoveX(), room, (lx, ly) => {
+      updatePlayer(player, input.getMoveX(), curRoom(), (lx, ly) => {
         story.spawnParticles(lx, ly, '#9aa5b4', 8);
       }, dt);
       noteUI.updateProximity(player, room.notes);
@@ -227,10 +245,8 @@ function gameLoop(now = performance.now()) {
       if (player.onGround && input.getMoveX() !== 0 && ++runFrame % 6 === 0) {
         story.spawnDust(player.x + player.width / 2, player.y + player.height, player.facing);
       }
-      if (inside) {
-        updateIntruder(intruder, player, room, dt);
-        updateSoulOrbs(orbs, player, room);
-      }
+      for (const foe of foes()) updateIntruder(foe, player, curRoom(), dt);
+      updateSoulOrbs(curOrbs(), player, curRoom());
       story.update(player, room, intruder, inside);
       checkDoorway();
       if (player.level >= 2 && !cutscene.done) {
@@ -239,27 +255,25 @@ function gameLoop(now = performance.now()) {
         input.clear();
       }
 
-      if (area === 'house' && intruder.active && intruder.hp > 0 && player.hp > 0) {
+      for (const foe of foes()) {
+        if (!foe.active || foe.hp <= 0 || player.hp <= 0) continue;
         const px = player.x + player.width / 2;
-        const ix = intruder.x + intruder.width / 2;
-        const touch = Math.abs(px - ix) < 38 && Math.abs(player.y - intruder.y) < 36;
-        if (touch) {
+        const ix = foe.x + foe.width / 2;
+        if (Math.abs(px - ix) < 38 && Math.abs(player.y - foe.y) < 36) {
           const prevHp = player.hp;
           damagePlayer(player, 15, Math.sign(px - ix) || 1);
-          if (player.hp < prevHp) {
-            pauseIntruderAfterHit(intruder, 2.0);
-          }
+          if (player.hp < prevHp) pauseIntruderAfterHit(foe, 2.0);
         }
       }
       if (player.hp <= 0) {
-        death.start(player.x + player.width / 2, player.y + player.height / 2);
+        death.start(player.x - viewX() + player.width / 2, player.y + player.height / 2);
         input.clear();
         interactBtn.style.display = 'none';
         document.getElementById('hover-hint')?.classList.remove('show');
       }
     }
-    inventory.setVisible(cutscene.done && !death.active);
-    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs, cutscene, area);
+    inventory.setVisible(!death.active);
+    renderScene(ctx, room, player, noteUI.activeNote, intruder, story, curOrbs(), cutscene, area, wilds);
     if (fade) {
       ctx.fillStyle = `rgba(0,0,0,${1 - Math.abs(fade.t - 0.4) / 0.4})`;
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);

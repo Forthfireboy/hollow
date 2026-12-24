@@ -5,7 +5,7 @@ export function createInventory(onOpen) {
   btn.type = 'button';
   btn.setAttribute('aria-label', 'Túi đồ');
   // Cạnh icon cây kỹ năng (x=214, 32px trên khung 800x450)
-  btn.style.cssText = 'position:absolute;left:31.75%;top:2.67%;width:4%;height:7.11%;display:none;padding:0;border:1px solid #fff;background:#12151c;cursor:pointer;pointer-events:auto;z-index:4;';
+  btn.style.cssText = 'position:absolute;left:26.75%;top:2.67%;width:4%;height:7.11%;display:none;padding:0;box-sizing:border-box;border:1px solid rgba(255,255,255,0.35);border-radius:8px;background:rgba(17,19,24,0.78);cursor:pointer;pointer-events:auto;z-index:4;';
   btn.innerHTML = '<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="#fff" stroke-width="2"><path d="M8 12h16l2 15H6z"/><path d="M12 12V9a4 4 0 0 1 8 0v3"/></svg>';
 
   const panel = document.createElement('div');

@@ -1,4 +1,6 @@
 // Trang trí nhà hoang + ánh sáng bóng đèn (chỉ để nhìn, không va chạm)
+import { drawSnow } from './snow.js';
+
 function box(ctx, color, x, y, w, h) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
@@ -40,7 +42,14 @@ export function drawRoomDecor(ctx, room) {
 
   // Cửa sổ bị đóng ván
   box(ctx, '#4a382a', 286, 112, 108, 96);
-  box(ctx, '#0e1622', 293, 119, 94, 82);
+  box(ctx, '#2a4068', 293, 119, 94, 82);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(293, 119, 94, 82);
+  ctx.clip();
+  drawSnow(ctx, 293, 119, 94, 82, 28);
+  box(ctx, '#cfd9ea', 293, 195, 94, 6);
+  ctx.restore();
   line(ctx, '#4a382a', 5, [[340, 119], [340, 201]]);
   line(ctx, '#6b5039', 13, [[278, 138], [402, 160]]);
   line(ctx, '#5f4633', 13, [[280, 188], [400, 168]]);

@@ -1,5 +1,5 @@
 import { applyCutsceneCamera, drawCutsceneSpotlight, drawSkillSquare } from './levelCutscene.js';
-import { drawOutside } from './outside.js';
+import { drawOutside, cameraX } from './outside.js';
 import { drawRoomDecor, drawLighting } from './roomDecor.js';
 import { drawSlash } from './slash.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/display.js';
@@ -59,7 +59,29 @@ function drawPlayer(ctx, player) {
   ctx.restore();
 }
 
-export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = [], cutscene, area = 'house') {
+function drawEnemy(ctx, e, player) {
+  if (!e || !e.active || e.hp <= 0) return;
+  ctx.save();
+  if (Math.floor(e.hurtTimer * 10) % 2 === 1) ctx.globalAlpha = 0.25;
+  ctx.fillStyle = '#d94848';
+  ctx.fillRect(e.x, e.y, e.width, e.height);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(e.x + (e.x < player.x ? 24 : 6), e.y + 11, 7, 7);
+  ctx.restore();
+}
+
+// Dấu chấm than khi phát hiện nhân vật
+function drawAlert(ctx, e) {
+  if (!e || !e.active || e.hp <= 0 || e.alertTimer <= 0) return;
+  ctx.save();
+  ctx.fillStyle = '#ffd43b';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('!', e.x + e.width / 2, e.y - 16);
+  ctx.restore();
+}
+
+export function renderScene(ctx, room, player, activeNote, intruder, story, orbs = [], cutscene, area = 'house', wilds = []) {
   ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   ctx.save();
@@ -67,12 +89,26 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
   }
 
-  if (cutscene) applyCutsceneCamera(ctx, cutscene, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
   if (area === 'outside') {
-    drawOutside(ctx, room, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    const camX = cameraX(player);
+    const onScreen = { ...player, x: player.x - camX };
+    if (cutscene) applyCutsceneCamera(ctx, cutscene, onScreen, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    drawOutside(ctx, camX, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    ctx.save();
+    ctx.translate(-camX, 0);
+    for (const e of wilds) drawEnemy(ctx, e, player);
     drawPlayer(ctx, player);
+    ctx.restore();
+    if (cutscene) drawCutsceneSpotlight(ctx, cutscene, onScreen, LOGICAL_WIDTH, LOGICAL_HEIGHT, drawPlayer);
+    ctx.translate(-camX, 0);
     drawSlash(ctx, player);
+    for (const e of wilds) drawAlert(ctx, e);
+    ctx.fillStyle = '#ffffff';
+    for (const o of orbs) {
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const p of story.state.particles) {
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x, p.y, p.size, p.size);
@@ -83,6 +119,8 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
     if (cutscene) drawSkillSquare(ctx, cutscene, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     return;
   }
+
+  if (cutscene) applyCutsceneCamera(ctx, cutscene, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   // Tường & nền phòng
   ctx.fillStyle = '#2d3340';
@@ -140,15 +178,7 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
   }
 
   // Kẻ thù xông vào (đã ẩn thanh máu)
-  if (intruder && intruder.active && intruder.hp > 0) {
-    ctx.save();
-    if (Math.floor(intruder.hurtTimer * 10) % 2 === 1) ctx.globalAlpha = 0.25;
-    ctx.fillStyle = '#d94848';
-    ctx.fillRect(intruder.x, intruder.y, intruder.width, intruder.height);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(intruder.x + (intruder.x < player.x ? 24 : 6), intruder.y + 11, 7, 7);
-    ctx.restore();
-  }
+  drawEnemy(ctx, intruder, player);
 
   drawPlayer(ctx, player);
   drawLighting(ctx, room, player, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -160,17 +190,7 @@ export function renderScene(ctx, room, player, activeNote, intruder, story, orbs
   }
   drawSlash(ctx, player);
 
-  if (intruder && intruder.active && intruder.hp > 0) {
-    // Hiện dấu chấm than khi phát hiện nhân vật
-    if (intruder.alertTimer > 0) {
-      ctx.save();
-      ctx.fillStyle = '#ffd43b';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('!', intruder.x + intruder.width / 2, intruder.y - 16);
-      ctx.restore();
-    }
-  }
+  drawAlert(ctx, intruder);
 
   // Soul orbs
   ctx.fillStyle = '#ffffff';

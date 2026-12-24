@@ -6,7 +6,7 @@ const phase = (t, start, len) => ease(clamp((t - start) / len, 0, 1));
 
 const ZOOM = 2;
 const BIG = 240;                          // cạnh ô vuông lúc to
-const ICON = { x: 214, y: 12, size: 32 }; // vị trí cạnh thanh HP
+const ICON = { x: 254, y: 12, size: 32 }; // vị trí cạnh thanh HP
 const END = 5.2;                          // tổng thời gian (giây)
 
 export function createLevelCutscene() {
@@ -77,11 +77,16 @@ export function drawSkillSquare(ctx, cutscene, w, h) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / BIG, size / BIG);
-  ctx.fillStyle = '#12151c';
-  ctx.fillRect(0, 0, BIG, BIG);
+  // Khi thu nhỏ thì đổi dần sang kiểu nút của UI (bo góc, viền mờ)
+  ctx.fillStyle = 'rgba(17, 19, 24, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, BIG, BIG, 8 + k * 52);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${lerp(1, 0.35, k)})`;
+  ctx.lineWidth = lerp(6, BIG / ICON.size, k);
+  ctx.stroke();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 6;
-  ctx.strokeRect(0, 0, BIG, BIG);
 
   // Biểu tượng cây kỹ năng
   ctx.beginPath();

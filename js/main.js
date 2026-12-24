@@ -8,6 +8,7 @@ import { createNoteUI } from './systems/noteUI.js';
 import { createStoryIntro } from './systems/storyIntro.js';
 import { createLevelCutscene } from './systems/levelCutscene.js';
 import { createDeathScreen } from './systems/death.js';
+import { createInventory } from './systems/inventory.js';
 import { renderScene } from './systems/render.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -23,8 +24,10 @@ let area = 'house';
 let fade = null; // { t, to } chuyển cảnh mờ dần
 let runFrame = 0;
 const death = createDeathScreen(respawn);
+const inventory = createInventory(() => input.clear());
 
 function clearRun() {
+  inventory.close();
   area = 'house';
   fade = null;
   death.reset();
@@ -96,24 +99,25 @@ function interactDoor() {
 interactBtn.addEventListener('click', () => { if (!noteUI.activeNote) interactDoor(); });
 
 function performAttack() {
-  if (paused || noteUI.isOpen || cutscene.playing || player.hp <= 0) return;
+  if (paused || noteUI.isOpen || inventory.isOpen || cutscene.playing || player.hp <= 0) return;
   const wasCd = player.attackCooldown;
-  attackPlayer(player);
+  attackPlayer(player, input.getAimAngle());
   if (wasCd > 0 || area !== 'house' || fade) return;
 
   // Chém trúng cửa: quay mặt sang trái và đứng sát cửa
-  if (player.facing === -1 && isNearDoor()) story.hitDoor(room, intruder);
+  if (Math.cos(player.attackAngle) < -0.5 && isNearDoor()) story.hitDoor(room, intruder);
 
   if (intruder.active && intruder.hp > 0) {
-    const hitX = player.x + player.width / 2 + player.facing * 44;
-    const dist = Math.hypot(
-      hitX - (intruder.x + intruder.width / 2),
-      (player.y + player.height / 2) - (intruder.y + intruder.height / 2)
-    );
-    if (dist < 58 && intruder.hurtTimer <= 0) {
+    // Vùng chém: nửa vòng tròn 180 độ theo hướng chém
+    const cx = player.x + player.width / 2;
+    const cy = player.y + player.height / 2;
+    const nx = Math.max(intruder.x, Math.min(cx, intruder.x + intruder.width)) - cx;
+    const ny = Math.max(intruder.y, Math.min(cy, intruder.y + intruder.height)) - cy;
+    const ahead = nx * Math.cos(player.attackAngle) + ny * Math.sin(player.attackAngle) >= -0.01;
+    if (ahead && Math.hypot(nx, ny) <= 70 && intruder.hurtTimer <= 0) {
       intruder.hurtTimer = 1.0;
       intruder.hp = Math.max(0, intruder.hp - 20);
-      applyIntruderKnockback(intruder, player.facing, 8.5, -4.0, 0.25);
+      applyIntruderKnockback(intruder, Math.sign(intruder.x + intruder.width / 2 - cx) || player.facing, 8.5, -4.0, 0.25);
       const hx = intruder.x + intruder.width / 2;
       const hy = intruder.y + intruder.height / 2;
       // Tia vàng nhỏ: mọi đòn trúng
@@ -132,16 +136,17 @@ const noteUI = createNoteUI(
 );
 
 input = createInput({
-  onJump: () => { if (!paused && !noteUI.isOpen && !cutscene.playing && player.hp > 0) jumpPlayer(player); },
+  onJump: () => { if (!paused && !noteUI.isOpen && !inventory.isOpen && !cutscene.playing && player.hp > 0) jumpPlayer(player); },
   onAttack: performAttack,
   onInteract: () => {
-    if (paused || cutscene.playing) return;
+    if (paused || inventory.isOpen || cutscene.playing) return;
     if (noteUI.activeNote) noteUI.openCurrent();
     else interactDoor();
   },
   onFullscreen: () => display.toggleFullscreen(),
   onEscape: () => {
-    if (noteUI.isOpen) noteUI.close();
+    if (inventory.isOpen) inventory.close();
+    else if (noteUI.isOpen) noteUI.close();
     else setPaused(!paused);
   }
 });
@@ -186,6 +191,12 @@ function updateFade(dt) {
     player.facing = area === 'outside' ? -1 : 1;
     story.state.particles = [];
     story.state.bannerTimer = 0;
+    // Quay vào nhà khi quái còn sống: nó đứng giữa phòng với đầy máu
+    if (area === 'house' && intruder.active && intruder.hp > 0) {
+      intruder = Object.assign(createIntruder(room), { active: true, entering: false });
+      intruder.x = room.x + (room.width - intruder.width) / 2;
+      intruder.y = room.y + room.height - intruder.height;
+    }
     document.getElementById('hover-hint')?.classList.remove('show');
   }
   if (fade.t >= 0.8) fade = null;
@@ -204,7 +215,7 @@ function gameLoop(now = performance.now()) {
       updateFade(dt);
     } else if (!paused && cutscene.playing) {
       cutscene.update(dt); // game đứng yên trong lúc cutscene
-    } else if (!paused && !noteUI.isOpen) {
+    } else if (!paused && !noteUI.isOpen && !inventory.isOpen) {
       updatePlayer(player, input.getMoveX(), room, (lx, ly) => {
         story.spawnParticles(lx, ly, '#9aa5b4', 8);
       }, dt);
@@ -247,6 +258,7 @@ function gameLoop(now = performance.now()) {
         document.getElementById('hover-hint')?.classList.remove('show');
       }
     }
+    inventory.setVisible(cutscene.done && !death.active);
     renderScene(ctx, room, player, noteUI.activeNote, intruder, story, orbs, cutscene, area);
     if (fade) {
       ctx.fillStyle = `rgba(0,0,0,${1 - Math.abs(fade.t - 0.4) / 0.4})`;

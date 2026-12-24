@@ -2,14 +2,18 @@
 export function drawSlash(ctx, player) {
   if (!player.isAttacking) return;
   const p = Math.min(1, (10 - player.attackTimer) / 9);
-  const head = -1.9 + 3.6 * (1 - Math.pow(1 - p, 3));        // đầu lưỡi: nhanh rồi chậm dần
-  const tail = -1.9 + 3.6 * Math.pow(p, 1.8);                 // đuôi đuổi theo
+  const half = Math.PI / 2;                                    // quét đúng 180 độ
+  const head = -half + Math.PI * (1 - Math.pow(1 - p, 3));      // đầu lưỡi: nhanh rồi chậm dần
+  const tail = -half + Math.PI * Math.pow(p, 1.8);              // đuôi đuổi theo
   const span = Math.max(0.25, head - tail);
   const fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.4;
 
   ctx.save();
-  ctx.translate(player.x + player.width / 2 + player.facing * 8, player.y + player.height / 2);
-  ctx.scale(player.facing, 1);
+  ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+  const angle = player.attackAngle ?? 0;
+  ctx.rotate(angle);
+  if (Math.cos(angle) < -0.01) ctx.scale(1, -1); // bên trái vẫn quét từ trên xuống
+  ctx.scale(1.25, 1.25);
 
   const crescent = (radius, thickness, color, blur) => {
     const n = 24;

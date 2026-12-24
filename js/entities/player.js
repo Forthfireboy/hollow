@@ -36,8 +36,9 @@ export function jumpPlayer(player) {
   }
 }
 
-export function attackPlayer(player) {
+export function attackPlayer(player, angle = null) {
   if (player.attackCooldown > 0) return;
+  player.attackAngle = angle ?? (player.facing === 1 ? 0 : Math.PI);
   player.isAttacking = true;
   player.attackTimer = 10;
   player.attackCooldown = 18;

@@ -63,7 +63,7 @@ function drawEnemy(ctx, e, player) {
   if (!e || !e.active || e.hp <= 0) return;
   ctx.save();
   if (Math.floor(e.hurtTimer * 10) % 2 === 1) ctx.globalAlpha = 0.25;
-  ctx.fillStyle = '#d94848';
+  ctx.fillStyle = e.color;
   ctx.fillRect(e.x, e.y, e.width, e.height);
   ctx.fillStyle = '#fff';
   ctx.fillRect(e.x + (e.x < player.x ? 24 : 6), e.y + 11, 7, 7);

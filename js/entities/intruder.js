@@ -1,29 +1,25 @@
-export function createIntruder(room, options = {}) {
+import { ENEMY_TYPES } from '../data/enemyTypes.js';
+
+export function createIntruder(room, type = 'intruder') {
+  const stats = ENEMY_TYPES[type];
   const floorY = room.y + room.height;
   return {
+    ...stats,
+    type,
     active: false,
     entering: false,
     x: room.x - 45,
-    y: floorY - 40,
-    width: 38,
-    height: 40,
-    speed: 2.35,
+    y: floorY - stats.height,
     vy: 0,
     gravity: 0.55,
     knockVx: 0,
     knockVy: 0,
     knockTimer: 0,
     pauseTimer: 0,
-    detectRange: options.detectRange ?? 260,
-    leashRange: options.leashRange ?? 430,
-    instantDetect: options.instantDetect ?? true,
     detected: false,
     alertTimer: 0,
     hurtTimer: 0, // bất tử + nhấp nháy sau khi trúng đòn (giây)
-    hp: 60,
-    maxHp: 60,
-    soulValue: 20, // soul mỗi viên, mỗi loại quái một giá trị
-    hitColor: '#ff6b6b', // tia lửa riêng của loại địch này
+    maxHp: stats.hp,
     state: 'IDLE'
   };
 }
@@ -54,7 +50,7 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
       intruder.entering = false;
       if (intruder.instantDetect && !intruder.detected) {
         intruder.detected = true;
-        intruder.alertTimer = 1.0;
+        intruder.alertTimer = intruder.alertTime;
       }
     }
     intruder.state = 'BREACH';
@@ -67,7 +63,7 @@ export function updateIntruder(intruder, player, room, dt = 1 / 60) {
   if (!intruder.detected) {
     if (intruder.instantDetect || dist <= intruder.detectRange) {
       intruder.detected = true;
-      intruder.alertTimer = 1.0;
+      intruder.alertTimer = intruder.alertTime;
     }
   } else if (dist > intruder.leashRange && !intruder.instantDetect) {
     intruder.detected = false;

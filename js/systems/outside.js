@@ -2,7 +2,8 @@
 import { drawSnow } from './snow.js';
 
 export const PATH = 7040;                 // ~10 lần bề ngang ngôi nhà
-const WORLD = PATH + 320;                 // chừa chỗ cho mặt ngoài ngôi nhà
+const HOUSE_WIDTH = 704;                  // bằng bề ngang bên trong
+const WORLD = PATH + HOUSE_WIDTH / 2;     // chỉ lộ nửa ngôi nhà
 export const OUTSIDE_ROOM = { x: 0, y: 38, width: PATH, height: 356 };
 export const cameraX = (player, w = 800) => Math.max(0, Math.min(WORLD - w, player.x - w / 2));
 
@@ -39,51 +40,41 @@ function stones(ctx, x, y, w, h) {
 }
 
 function roof(ctx, x, y, w, height, color = '#2b211b') {
-  poly(ctx, color, [[x - 14, y], [x + w / 2, y - height], [x + w + 14, y]]);
-  beam(ctx, x - 14, y, x + w / 2, y - height, 7, '#cfd9ea'); // tuyết trên mái
-  beam(ctx, x + w / 2, y - height, x + w + 14, y, 7, '#cfd9ea');
+  poly(ctx, color, [[x - 24, y], [x + w / 2, y - height], [x + w + 24, y]]);
+  beam(ctx, x - 24, y, x + w / 2, y - height, 10, '#cfd9ea'); // tuyết trên mái
+  beam(ctx, x + w / 2, y - height, x + w + 24, y, 10, '#cfd9ea');
 }
 
 function darkWindow(ctx, x, y) {
-  box(ctx, '#0b0f18', x, y, 26, 30);
-  beam(ctx, x - 3, y + 8, x + 29, y + 20, 5, '#4a3826');
+  box(ctx, '#3b2a1c', x - 5, y - 5, 54, 66);
+  box(ctx, '#0b0f18', x, y, 44, 56);
+  beam(ctx, x + 22, y, x + 22, y + 56, 4);
+  beam(ctx, x - 6, y + 16, x + 50, y + 38, 8, '#4a3826');
 }
 
-// 4 kiểu nhà hoang, cùng vật liệu đá và gỗ
-const RUINS = [
-  (c, x, f) => { // nhà mái chóp
-    stones(c, x, f - 60, 150, 60);
-    box(c, '#4a3826', x, f - 120, 150, 60);
-    for (let i = 0; i <= 150; i += 50) beam(c, x + i, f - 120, x + i, f - 60);
-    roof(c, x, f - 120, 150, 70);
-    darkWindow(c, x + 20, f - 106);
-    box(c, '#0b0f18', x + 96, f - 50, 30, 50);
-  },
-  (c, x, f) => { // nhà khung gỗ cao
-    stones(c, x, f - 50, 110, 50);
-    box(c, '#5a5348', x - 8, f - 190, 126, 140);
-    for (const y of [190, 120, 52]) beam(c, x - 8, f - y, x + 118, f - y);
-    beam(c, x - 6, f - 188, x + 52, f - 122);
-    beam(c, x + 116, f - 188, x + 58, f - 122);
-    beam(c, x - 6, f - 54, x + 52, f - 118);
-    roof(c, x - 8, f - 190, 126, 60);
-    darkWindow(c, x + 70, f - 100);
-  },
-  (c, x, f) => { // tháp đá đổ đỉnh
-    stones(c, x, f - 170, 90, 170);
-    poly(c, '#111a2e', [[x, f - 171], [x + 30, f - 140], [x + 48, f - 162], [x + 90, f - 125], [x + 90, f - 171]]);
-    darkWindow(c, x + 32, f - 100);
-    beam(c, x - 10, f, x + 40, f - 70, 8);
-  },
-  (c, x, f) => { // nhà sập mái
-    stones(c, x, f - 46, 170, 46);
-    box(c, '#4a3826', x + 4, f - 110, 70, 64);
-    roof(c, x + 4, f - 110, 70, 44);
-    beam(c, x + 70, f - 108, x + 164, f - 40, 9);
-    beam(c, x + 96, f - 92, x + 96, f - 46);
-    beam(c, x + 132, f - 70, x + 120, f - 46);
+// Các nhà hoang chung một khung (rộng, đá chân tường, tường gỗ, mái tuyết), khác chi tiết
+const RUIN_WIDTH = 300;
+function ruin(ctx, x, floor, style) {
+  const top = floor - 210;
+  stones(ctx, x, floor - 80, RUIN_WIDTH, 80);
+  box(ctx, '#4a3826', x, top, RUIN_WIDTH, 130);
+  for (let i = 0; i <= RUIN_WIDTH; i += 75) beam(ctx, x + i, top, x + i, floor - 80);
+  beam(ctx, x, floor - 80, x + RUIN_WIDTH, floor - 80, 8);
+  roof(ctx, x, top, RUIN_WIDTH, 100);
+  box(ctx, '#05060a', x + 130, floor - 96, 44, 96);
+  darkWindow(ctx, x + 40, top + 40);
+  darkWindow(ctx, x + 216, top + 40);
+  if (style === 1) { // thanh chống chéo
+    beam(ctx, x, top, x + 75, floor - 80);
+    beam(ctx, x + 300, top, x + 225, floor - 80);
+  } else if (style === 2) { // thủng mái
+    poly(ctx, '#05060a', [[x + 70, top - 14], [x + 96, top - 50], [x + 118, top - 30], [x + 128, top - 12]]);
+    beam(ctx, x + 66, top - 40, x + 132, top - 8, 7);
+  } else if (style === 3) { // cửa đóng ván
+    beam(ctx, x + 124, floor - 76, x + 182, floor - 50, 11, '#5f4633');
+    beam(ctx, x + 124, floor - 30, x + 182, floor - 48, 11, '#5f4633');
   }
-];
+}
 
 export function drawOutside(ctx, camX, w, h) {
   const floor = OUTSIDE_ROOM.y + OUTSIDE_ROOM.height;
@@ -105,9 +96,9 @@ export function drawOutside(ctx, camX, w, h) {
 
   ctx.save();
   ctx.translate(-camX, 0);
-  for (let i = 0; i * 620 < PATH - 500; i++) {
-    const x = 120 + i * 620 + noise(i) * 180;
-    if (x > camX - 220 && x < camX + w + 40) RUINS[i % RUINS.length](ctx, x, floor);
+  for (let i = 0; 120 + i * 640 + RUIN_WIDTH < PATH - 200; i++) {
+    const x = 120 + i * 640;
+    if (x > camX - RUIN_WIDTH - 40 && x < camX + w + 40) ruin(ctx, x, floor, i % 4);
   }
 
   // Đất phủ tuyết và đường sỏi cũ
@@ -122,16 +113,20 @@ export function drawOutside(ctx, camX, w, h) {
     }
   }
 
-  // Mặt ngoài ngôi nhà: tường đá, gỗ, mái phủ tuyết, ống khói, lối vào
-  stones(ctx, PATH, floor - 80, 290, 80);
-  box(ctx, '#4a3826', PATH, 180, 290, floor - 260);
-  for (let x = 0; x <= 290; x += 72) beam(ctx, PATH + x, 180, PATH + x, floor - 80);
-  beam(ctx, PATH, 180, PATH + 290, floor - 80);
-  stones(ctx, PATH + 210, 70, 32, 80);
-  box(ctx, '#cfd9ea', PATH + 206, 66, 40, 7);
-  roof(ctx, PATH, 180, 290, 100);
-  darkWindow(ctx, PATH + 100, 205);
-  darkWindow(ctx, PATH + 190, 205);
+  // Ngôi nhà đúng tỉ lệ bên trong (rộng 704), chỉ lộ nửa bên trái
+  const H = HOUSE_WIDTH;
+  const top = 130;
+  stones(ctx, PATH, floor - 120, H, 120);
+  box(ctx, '#4a3826', PATH, top, H, floor - 120 - top);
+  for (let x = 0; x <= H; x += 88) beam(ctx, PATH + x, top, PATH + x, floor - 120, 9);
+  beam(ctx, PATH, floor - 120, PATH + H, floor - 120, 10);
+  beam(ctx, PATH, top, PATH + 176, floor - 120, 8);
+  stones(ctx, PATH + 150, 30, 44, 80);
+  box(ctx, '#cfd9ea', PATH + 144, 24, 56, 9);
+  roof(ctx, PATH, top, H, 118);
+  darkWindow(ctx, PATH + 110, 170);
+  darkWindow(ctx, PATH + 240, 170);
+  // Lối vào cao bằng cửa bên trong
   box(ctx, '#05060a', PATH, floor - 96, 40, 96);
   beam(ctx, PATH - 6, floor - 100, PATH + 46, floor - 100, 9);
   ctx.restore();

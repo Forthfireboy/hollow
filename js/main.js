@@ -27,10 +27,10 @@ let runFrame = 0;
 const death = createDeathScreen(respawn);
 const inventory = createInventory(() => input.clear());
 
-// Hai quái ngoài đường ở 1/3 và 2/3 quãng đường tính từ nhà, tầm nhìn ngắn hơn
+// Hai quái ngoài đường ở 1/3 và 2/3 quãng đường tính từ nhà
 function createWilds() {
   return [1, 2].map((n) => {
-    const e = createIntruder(OUTSIDE_ROOM, { instantDetect: false, detectRange: 170, leashRange: 320 });
+    const e = createIntruder(OUTSIDE_ROOM, 'wanderer');
     return Object.assign(e, { active: true, x: PATH - (PATH * n) / 3 });
   });
 }
@@ -133,7 +133,7 @@ function performAttack() {
     const ny = Math.max(intruder.y, Math.min(cy, intruder.y + intruder.height)) - cy;
     const ahead = nx * Math.cos(player.attackAngle) + ny * Math.sin(player.attackAngle) >= -0.01;
     if (ahead && Math.hypot(nx, ny) <= 70 && intruder.hurtTimer <= 0) {
-      intruder.hurtTimer = 1.0;
+      intruder.hurtTimer = intruder.invulnTime;
       intruder.hp = Math.max(0, intruder.hp - 20);
       applyIntruderKnockback(intruder, Math.sign(intruder.x + intruder.width / 2 - cx) || player.facing, 8.5, -4.0, 0.25);
       const hx = intruder.x + intruder.width / 2;
@@ -261,8 +261,8 @@ function gameLoop(now = performance.now()) {
         const ix = foe.x + foe.width / 2;
         if (Math.abs(px - ix) < 38 && Math.abs(player.y - foe.y) < 36) {
           const prevHp = player.hp;
-          damagePlayer(player, 15, Math.sign(px - ix) || 1);
-          if (player.hp < prevHp) pauseIntruderAfterHit(foe, 2.0);
+          damagePlayer(player, foe.damage, Math.sign(px - ix) || 1);
+          if (player.hp < prevHp) pauseIntruderAfterHit(foe, foe.stunAfterHit);
         }
       }
       if (player.hp <= 0) {
